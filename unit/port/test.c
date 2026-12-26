@@ -1,0 +1,60 @@
+#include "gpio.h"
+#include "printf.h"
+#include "test.h"
+
+#define BIT_US 9
+// '@' starts with the start bit and six zero bits.
+#define LOW_BITS 7
+#define TX_MASK BIT(GPIO_P7_4 & 0xF)
+
+static uint32_t measure_tx_low_us(void) {
+	stopwatch_t start = stopwatch_get();
+	ASC0_TBUF = '@';
+	while (gpio_get(GPIO_P7_4) && stopwatch_elapsed_us(start) < 1000)
+		;
+	start = stopwatch_get();
+	while (!gpio_get(GPIO_P7_4) && stopwatch_elapsed_us(start) < 1000)
+		;
+	uint32_t low_us = stopwatch_elapsed_us(start);
+	test_delay_us(500);
+	return low_us;
+}
+
+// Drives the TX pin as a port: high, low, high. The low pulse is far shorter than a start bit.
+// The external watchdog pin does not suit: the phone turns off after fast edges.
+static uint16_t read_output_levels(void) {
+	uint16_t saved_direction = PORT_DP7;
+	test_delay_us(500);
+	PORT_P7 |= TX_MASK;
+	PORT_DP7 |= TX_MASK;
+	PORT_P7ALT0 &= ~TX_MASK;
+	uint16_t first = PORT_P7;
+	PORT_P7 &= ~TX_MASK;
+	uint16_t second = PORT_P7;
+	PORT_P7 |= TX_MASK;
+	uint16_t third = PORT_P7;
+	PORT_P7ALT0 |= TX_MASK;
+	PORT_DP7 = saved_direction;
+	return ((first & TX_MASK) != 0) << 2 | ((second & TX_MASK) != 0) << 1 | ((third & TX_MASK) != 0);
+}
+
+int main(void) {
+	test_start("Ports");
+	test_category("Output");
+	uint16_t levels = read_output_levels();
+	test_eq_u32("the data register sets the level of an output", 0x5, levels);
+
+	test_category("Input");
+	test_check("the idle RX pin is high", gpio_get(GPIO_P7_3));
+
+	test_category("Alternate function");
+	printf("# ");
+	test_delay_us(500);
+	bool is_idle_high = gpio_get(GPIO_P7_4);
+	uint32_t low_us = measure_tx_low_us();
+	printf("\n# TX was low for %lu us\n", low_us);
+	test_check("the idle TX pin is high", is_idle_high);
+	test_check("the port reads the level that the ASC0 drives",
+		test_in_range(low_us, LOW_BITS * BIT_US * 85 / 100, LOW_BITS * BIT_US * 115 / 100));
+	return test_finish();
+}
