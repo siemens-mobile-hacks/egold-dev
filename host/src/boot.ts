@@ -7,6 +7,8 @@ type Port = Pick<AsyncSerialPort, "write" | "readByte" | "setSignals" | "drain">
 type LineSettings = { baudRate: number; parity: "none" | "even" | "odd" };
 
 const PARITIES = new Map<string, LineSettings["parity"]>([["8N1", "none"], ["8E1", "even"], ["8O1", "odd"]]);
+const REPLY_TIMEOUT_MS = 3000;
+const IMAGE_BYTE_TIMEOUT_MS = 0.5;
 const CONSOLE_LINE: LineSettings = { baudRate: 115200, parity: "none" };
 const IDLE_SIGNALS = { dtr: false, rts: false, brk: false };
 
@@ -65,8 +67,8 @@ async function connect(port: Port, options: IgnitionOptions) {
 	}
 }
 
-async function expect(port: Port, stage: string, expected: number) {
-	const byte = await port.readByte(3000);
+async function expect(port: Port, stage: string, expected: number, timeout = REPLY_TIMEOUT_MS) {
+	const byte = await port.readByte(timeout);
 	if (byte < 0)
 		throw new Error(`${stage} timed out`);
 	if (byte !== expected)
@@ -82,7 +84,8 @@ export async function upload(port: Port, loader: Buffer, app: Buffer, options: I
 	await expect(port, "RAM initialization", 0xa7);
 	await port.write(image);
 	await port.drain();
-	await expect(port, "Application checksum", 0xa5);
+	// A PTY drains at once, and an emulator takes the image at its own speed.
+	await expect(port, "Application checksum", 0xa5, REPLY_TIMEOUT_MS + image.length * IMAGE_BYTE_TIMEOUT_MS);
 }
 
 function parsePositive(command: string, argument: string) {
