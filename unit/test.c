@@ -131,7 +131,7 @@ bool test_eq_memory(const char *name, const void *expected, const volatile void 
 }
 
 static void wait_for_watchdog_pin(bool level) {
-	while (gpio_get(GPIO_PM_WADOG) != level) {
+	while (gpio_get(GPIO_WA_DOG) != level) {
 		wdt_serve();
 		__asm__ volatile("srvwdt");
 	}
@@ -141,7 +141,7 @@ void test_expect_reset(const char *name) {
 	printf("# HOST-CMD: EXPECT_RESET %u %u %s\n", state.assertions + 1, state.failures, name);
 }
 
-// The reset drives WADOG low and the loader drives it high. If the pin was high, these edges are too close for the
+// The reset drives WA_DOG low and the loader drives it high. If the pin was high, these edges are too close for the
 // external watchdog and it turns the phone off. After a falling edge the pin stays low for the service interval.
 // The pause and the reset together take longer than the 400 ms that the watchdog needs between two edges.
 void test_expect_restart(void) {

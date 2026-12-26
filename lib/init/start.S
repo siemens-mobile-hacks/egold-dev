@@ -30,7 +30,7 @@ _start:
 	add r2, #1
 	cmp r6, GPT_T3
 	jmpr cc_ugt, .Lclear
-	bmovn GPIO_PM_WADOG, GPIO_PM_WADOG
+	bmovn GPIO_WA_DOG, GPIO_WA_DOG
 	mov GPT_T3, r5
 	jmpr cc_uc, .Lclear
 .Lmain:

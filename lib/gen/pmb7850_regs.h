@@ -1156,7 +1156,7 @@
 
 
 // WDT
-// Watchdog timer of the C166 family (XC167-16 System Units, C167CR)
+// Watchdog timer of the C166S V1 chips: the input clock is selected by software, a reset keeps the flags of the earlier ones
 /* Counter */
 #define	WDT_WDT					MMIO16(0xFEAE)
 

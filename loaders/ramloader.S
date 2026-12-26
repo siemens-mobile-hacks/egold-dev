@@ -32,8 +32,8 @@ _start:
 	mov CORE_SYSCON, r1
 	mov r1, #FLASHIN_VALUE
 	mov PCL_FLASHIN, r1
-	bset GPIO_PM_WADOG
-	bset GPIO_DIR_BIT(GPIO_PM_WADOG)
+	bset GPIO_WA_DOG
+	bset GPIO_DIR_BIT(GPIO_WA_DOG)
 
 	mov r1, #BUSCON_VALUE
 	mov r7, #0
@@ -106,7 +106,7 @@ _start:
 	jnb IRQ_REQUEST_BIT(ASC0_RX_IRQ), .Lrecv
 	cmp r6, GPT_T3
 	jmpr cc_ugt, .Lread
-	bmovn GPIO_PM_WADOG, GPIO_PM_WADOG
+	bmovn GPIO_WA_DOG, GPIO_WA_DOG
 	mov GPT_T3, r7
 .Lread:
 	bclr IRQ_REQUEST_BIT(ASC0_RX_IRQ)

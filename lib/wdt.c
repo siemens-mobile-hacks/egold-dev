@@ -49,6 +49,6 @@ void wdt_serve(void) {
 		deadline_ticks -= ticks;
 	}
 
-	gpio_toggle(GPIO_PM_WADOG);
+	gpio_toggle(GPIO_WA_DOG);
 	GPT_T3 = 0;
 }

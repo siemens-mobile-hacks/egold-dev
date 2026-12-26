@@ -37,7 +37,7 @@ Select another board with `cmake -DBOARD=NAME`, the default is `siemens-c60`.
 | `GPT_T3CON` | Register `T3CON` of the module `GPT` |
 | `GPT_T3CON_T3R` | Bit or field mask, multi-bit fields also have `_SHIFT` |
 | `IRQ_CONTROL(ASC0_TX_IRQ)` | Interrupt control register of an interrupt, from `irq.h` |
-| `GPIO_PM_WADOG` | Pin by its board name, for `gpio_get()` and `gpio_toggle()` from `gpio.h` |
+| `GPIO_WA_DOG` | Pin by its board name, for `gpio_get()` and `gpio_toggle()` from `gpio.h` |
 
 ## Unit tests
 
