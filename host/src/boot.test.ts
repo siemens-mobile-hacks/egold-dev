@@ -112,6 +112,18 @@ test("upload once more after EXPECT_RESET and continue the numbering", async () 
 	assert.equal(restarts, 2);
 });
 
+test("execute host commands in order and reject unknown ones", async () => {
+	const commands = "# HOST-CMD: WAIT 1\n# HOST-CMD: SEND 0041ff\n# HOST-CMD: BREAK 1\n# HOST-CMD: SEND_SEQUENCE 257\n";
+	const port = serial(...Buffer.from(commands + "ok 1 - received\n1..1\n# result: PASS (0 failed)\n"), 0);
+	assert.equal(await readTest(port, () => {}), 0);
+	const sequence = Buffer.from(Array.from({ length: 257 }, (_, index) => index));
+	assert.deepEqual(port.packets, ["0041ff", sequence.toString("hex")]);
+	assert.deepEqual(port.signals, [{ brk: true }, { brk: false }]);
+	await assert.rejects(readTest(serial(...Buffer.from("# HOST-CMD: JUMP\n")), () => {}), /Unknown HOST-CMD JUMP/);
+	await assert.rejects(readTest(serial(...Buffer.from("# HOST-CMD: WAIT x\n")), () => {}), /positive number/);
+	await assert.rejects(readTest(serial(...Buffer.from("# HOST-CMD: SEND 0z\n")), () => {}), /hexadecimal bytes/);
+});
+
 test("require consecutive TAP results, one complete plan and a final PASS before NUL", async () => {
 	const tap = "TAP version 13\r\n# suite\r\nok 1 - check\r\nok 2 - optional # SKIP absent\r\n1..2\r\n";
 	const pass = "# result: PASS (0 failed)\n";

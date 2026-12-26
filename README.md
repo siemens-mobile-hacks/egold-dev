@@ -68,6 +68,15 @@ skipped assertion. test_check_invariant reports only failures.
 | `test_expect_reset()` | Saves the counters in the RAM and asks the host to upload the test again; call it right before the reset |
 | `test_is_after_reset()` | True in the second run, after the reset |
 
+A test can ask the host to act on the serial port. The host runs the commands in the printed order:
+
+| Line | Action |
+|---|---|
+| `# HOST-CMD: SEND 0041ff` | Sends the bytes |
+| `# HOST-CMD: SEND_SEQUENCE 4096` | Sends that many bytes that count from 0 and wrap after 255 |
+| `# HOST-CMD: BREAK 20` | Holds a break for 20 ms |
+| `# HOST-CMD: WAIT 20` | Waits 20 ms, enough for the test to change the setup of ASC0 after printing |
+
 An unexpected NMI, stack or class B trap prints `Bail out!` and stops: the test fails and the phone turns off.
 A test may reset the chip once. The second upload always uses `ramloader`.
 `unit/run.sh` starts `wdt-internal` with `ramloader-watchdog`, which leaves the internal watchdog running.

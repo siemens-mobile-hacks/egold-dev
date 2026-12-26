@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { AsyncSerialPort } from "@sie-js/serial";
 
@@ -6,6 +7,7 @@ type Port = Pick<AsyncSerialPort, "write" | "readByte" | "setSignals" | "drain">
 
 const IGNITION_ON_MS = 500;
 const IGNITION_OFF_MS = 250;
+const HOST_COMMAND_PREFIX = "# HOST-CMD: ";
 
 type IgnitionOptions = {
 	autoIgnition?: boolean;
@@ -70,9 +72,44 @@ export async function upload(port: Port, loader: Buffer, app: Buffer, options: I
 	await expect(port, "Application checksum", 0xa5);
 }
 
+function parsePositive(command: string, argument: string) {
+	const value = Number(argument);
+	if (!Number.isInteger(value) || value <= 0)
+		throw new Error(`HOST-CMD ${command} needs a positive number`);
+	return value;
+}
+
+async function executeHostCommand(port: Pick<AsyncSerialPort, "write" | "setSignals" | "drain">, text: string) {
+	const separator = text.indexOf(" ");
+	const command = separator < 0 ? text : text.slice(0, separator);
+	const argument = separator < 0 ? "" : text.slice(separator + 1);
+	switch (command) {
+		case "SEND":
+			if (!/^([0-9a-f]{2})+$/i.test(argument))
+				throw new Error("HOST-CMD SEND needs hexadecimal bytes");
+			await port.write(Buffer.from(argument, "hex"));
+			await port.drain();
+			break;
+		case "SEND_SEQUENCE":
+			await port.write(Buffer.from(Array.from({ length: parsePositive(command, argument) }, (_, index) => index)));
+			await port.drain();
+			break;
+		case "WAIT":
+			await delay(parsePositive(command, argument));
+			break;
+		case "BREAK":
+			await port.setSignals({ brk: true });
+			await delay(parsePositive(command, argument));
+			await port.setSignals({ brk: false });
+			break;
+		default:
+			throw new Error(`Unknown HOST-CMD ${command}`);
+	}
+}
+
 // The test prints EXPECT_RESET before it resets the chip and continues after the second upload.
 export async function readTest(
-	port: Pick<AsyncSerialPort, "readByte">,
+	port: Pick<AsyncSerialPort, "readByte" | "write" | "setSignals" | "drain">,
 	output: (line: Buffer) => void,
 	restart?: () => Promise<void>,
 ) {
@@ -101,6 +138,10 @@ export async function readTest(
 				throw new Error("The test lost its state in the reset or was not reset");
 			restarted = true;
 			await restart();
+			continue;
+		}
+		if (lastLine.startsWith(HOST_COMMAND_PREFIX)) {
+			await executeHostCommand(port, lastLine.slice(HOST_COMMAND_PREFIX.length));
 			continue;
 		}
 		const plan = /^1\.\.(\d+)$/.exec(lastLine);
