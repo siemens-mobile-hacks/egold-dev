@@ -1,9 +1,13 @@
+#include "irq.h"
 #include "printf.h"
 #include "test.h"
 
 #define WINDOW_US 2000
 #define RELOAD 0x40
+// 10 ms of T4 with the divider 8.
+#define IDLE_T4_TICKS 32500
 #define RESET_TIMEOUT_US 150000
+#define MEMORY_PATTERN 0xA55A
 
 struct prescaler_case {
 	const char *name;
@@ -17,6 +21,28 @@ static const struct prescaler_case PRESCALER_CASES[] = {
 	{ "divider 128", WDT_WDTCON_WDTIN, 128 },
 	{ "divider 256", WDT_WDTCON_WDTIN | WDT_WDTCON_WDTPRE, 256 },
 };
+
+struct register_case {
+	const char *name;
+	volatile uint16_t __sfr *address;
+	uint16_t value;
+};
+
+static const struct register_case REGISTER_CASES[] = {
+	{ "T4", &GPT_T4, 0x5A5A },
+	{ "T4CON", &GPT_T4CON, 0x0007 },
+	{ "T5", &GPT_T5, 0x5A5A },
+	{ "CAPREL", &GPT_CAPREL, 0x5A5A },
+	{ "PECC5", &PEC_PECC0_(5), 0x0205 },
+	{ "PECSN5", &PEC_PECSN0_(5), 0x0102 },
+	{ "IC20", &ITC_IC20, 0x0014 },
+	{ "XADRS4", &XBUS_XADRS1_3, 0x0E82 },
+	{ "ADDRSEL4", &EBU_ADDRSEL1_3, 0x4000 },
+};
+
+static volatile uint16_t __huge *const internal_ram = (volatile uint16_t __huge *) 0xF700;
+static volatile uint16_t __huge *const on_chip_sram = (volatile uint16_t __huge *) 0x40000;
+static uint16_t register_values[ARRAY_SIZE(REGISTER_CASES)];
 
 static void service(void) {
 	__asm__ volatile("srvwdt");
@@ -77,9 +103,32 @@ static void test_late_disable(void) {
 	service();
 }
 
+static void test_idle(void) {
+	test_category("Idle mode");
+	WDT_WDTCON = WDT_WDTCON_WDTIN;
+	service();
+	IRQ_CONTROL(GPT_T4_IRQ) = ITC_IC_IE | (5 << ITC_IC_ILVL_SHIFT);
+	GPT_T4 = -IDLE_T4_TICKS;
+	uint16_t before = WDT_WDT;
+	GPT_T4CON = GPT_T4CON_T4R;
+	__asm__ volatile("idle" ::: "memory");
+	uint16_t count = WDT_WDT - before;
+	GPT_T4CON = 0;
+	IRQ_CONTROL(GPT_T4_IRQ) = 0;
+	select_slow_clock();
+	uint16_t expected = IDLE_T4_TICKS * 8UL / 128;
+	printf("# %u in IDLE, expected %u\n", count, expected);
+	test_check("the counter runs in IDLE", test_in_range(count, expected * 98UL / 100, expected * 102UL / 100));
+	service();
+}
+
 static void test_reset(void) {
 	test_category("Reset");
 	printf("# WDTCON before the reset: %04X\n", WDT_WDTCON);
+	for (unsigned int index = 0; index < ARRAY_SIZE(REGISTER_CASES); index++)
+		*REGISTER_CASES[index].address = REGISTER_CASES[index].value;
+	*internal_ram = MEMORY_PATTERN;
+	*on_chip_sram = MEMORY_PATTERN;
 	test_expect_reset();
 	test_delay_us(1000);
 	WDT_WDTCON = WDT_WDTCON_WDTIN;
@@ -89,9 +138,19 @@ static void test_reset(void) {
 	test_check("the overflow resets the chip", false);
 }
 
+static void test_state_after_reset(void) {
+	test_category("State after the reset");
+	for (unsigned int index = 0; index < ARRAY_SIZE(REGISTER_CASES); index++)
+		test_eq_u32(REGISTER_CASES[index].name, 0, register_values[index]);
+	test_eq_u32("the internal RAM keeps its data", MEMORY_PATTERN, *internal_ram);
+	test_eq_u32("the on-chip SRAM keeps its data", MEMORY_PATTERN, *on_chip_sram);
+}
+
 int main(void) {
 	uint16_t control = WDT_WDTCON;
 	uint16_t counter = WDT_WDT;
+	for (unsigned int index = 0; index < ARRAY_SIZE(REGISTER_CASES); index++)
+		register_values[index] = *REGISTER_CASES[index].address;
 	test_start("Internal watchdog");
 	printf("# WDTCON=%04X WDT=%04X\n", control, counter);
 	if (!test_is_after_reset()) {
@@ -100,6 +159,7 @@ int main(void) {
 		test_prescalers();
 		test_reload();
 		test_late_disable();
+		test_idle();
 		test_reset();
 		return test_finish();
 	}
@@ -109,5 +169,6 @@ int main(void) {
 	test_check("the reset sets WDTR", (control & WDT_WDTCON_WDTR) != 0);
 	test_check("the flag of the power-on reset stays until EINIT", (control & WDT_WDTCON_PONR) != 0);
 	test_eq_u32("DISWDT before SRVWDT stops the counter", counter, WDT_WDT);
+	test_state_after_reset();
 	return test_finish();
 }

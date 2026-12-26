@@ -5,6 +5,7 @@
 #define FREE_ADDRESS 0xEE00
 #define SCCU_ID_OFFSET ((uint16_t) &SCCU_ID - MODULES_ADDRESS)
 #define EXTERNAL_BUS_ADDRESS 0x400000UL
+#define RAM_ADDRESS 0x100000UL
 #define READS 256
 #define WINDOW_4K 0x1000
 #define SLOW_BUS (EBU_BUSCON0_BUSACT | EBU_BUSCON0_BTYP_DEMUX_16BIT)
@@ -115,10 +116,32 @@ static void test_bus_windows(void) {
 	test_check("BUSACT=0 disables the window 3", is_inactive);
 }
 
+// The RAM is in the window 1, the window 2 covers a part of it that the test does not use.
+static void test_ram_window_priority(void) {
+	test_category("Window 2 over the window 1");
+	uint32_t ram = measure_reads_ticks(RAM_ADDRESS);
+	uint32_t limit = ram + READS * 8UL / STOPWATCH_DIVIDER;
+	EBU_ADDRSEL1_1 = bus_window(RAM_ADDRESS, 0);
+	EBU_BUSCON1_1 = SLOW_BUS;
+	bool is_covered = measure_reads_ticks(RAM_ADDRESS) > limit;
+	bool is_next_covered = measure_reads_ticks(RAM_ADDRESS + WINDOW_4K) > limit;
+	EBU_BUSCON1_1 = 0;
+	EBU_ADDRSEL1_1 = 0;
+	bool is_uncovered = measure_reads_ticks(RAM_ADDRESS) <= limit;
+	test_check("the window 2 wins over the window 1", is_covered);
+	test_check("the window 1 keeps the addresses around it", !is_next_covered);
+	test_check("BUSACT=0 gives the addresses back", is_uncovered);
+}
+
 int main(void) {
 	test_start("External bus and X-Bus");
 	test_xbus_windows();
 	test_wait_states();
 	test_bus_windows();
+	if (EBU_BUSCON1_1 & EBU_BUSCON1__BUSACT) {
+		test_skip("window 2 over the window 1", "the RAM of this board is in the window 2");
+	} else {
+		test_ram_window_priority();
+	}
 	return test_finish();
 }

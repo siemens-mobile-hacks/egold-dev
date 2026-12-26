@@ -85,6 +85,12 @@ int main(void) {
 	test_eq_u32("SCU module number", 0x6100, SCU_ID & SCU_ID_NUMBER);
 	test_eq_u32("manufacturer", 0x1820, SCU_IDMANUF & SCU_IDMANUF_MANUF);
 	test_eq_u32("chip number", 0x0400, SCU_IDCHIP & SCU_IDCHIP_CHIPID);
+	test_eq_u32("CGU module number", 0xAE00, CGU_ID & CGU_ID_NUMBER);
+	test_eq_u32("ASC0 module number", 0x4400, ASC0_ID & ASC0_ID_NUMBER);
+	test_eq_u32("ASC1 module number", 0x4400, ASC1_ID & ASC1_ID_NUMBER);
+	test_eq_u32("SSC module number", 0x4500, SSC_ID & SSC_ID_NUMBER);
+	test_eq_u32("CAPCOM1 module number", 0x5000, CAPCOM1_ID & CAPCOM1_ID_NUMBER);
+	test_eq_u32("CAPCOM2 module number", 0x5000, CAPCOM2_ID & CAPCOM2_ID_NUMBER);
 	test_eq_u32("KEYPAD module number", 0xA800, KEYPAD_ID & KEYPAD_ID_NUMBER);
 	test_eq_u32("SCCU module number", 0xAC00, SCCU_ID & SCCU_ID_NUMBER);
 	test_eq_u32("TPU module number", 0xAF00, TPU_ID & TPU_ID_NUMBER);

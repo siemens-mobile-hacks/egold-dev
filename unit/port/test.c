@@ -38,11 +38,31 @@ static uint16_t read_output_levels(void) {
 	return ((first & TX_MASK) != 0) << 2 | ((second & TX_MASK) != 0) << 1 | ((third & TX_MASK) != 0);
 }
 
+// The ASC0 keeps the TX pin high while the data latch is low.
+static bool read_with_low_latch(bool is_output) {
+	uint16_t saved_direction = PORT_DP7;
+	uint16_t saved_data = PORT_P7;
+	test_delay_us(500);
+	if (is_output) {
+		PORT_DP7 |= TX_MASK;
+	} else {
+		PORT_DP7 &= ~TX_MASK;
+	}
+	PORT_P7 = saved_data & ~TX_MASK;
+	bool is_high = gpio_get(GPIO_P7_4);
+	PORT_P7 = saved_data;
+	PORT_DP7 = saved_direction;
+	return is_high;
+}
+
 int main(void) {
 	test_start("Ports");
 	test_category("Output");
 	uint16_t levels = read_output_levels();
 	test_eq_u32("the data register sets the level of an output", 0x5, levels);
+
+	test_check("the port reads the latch of an output", !read_with_low_latch(true));
+	test_check("the port reads the pin of an input", read_with_low_latch(false));
 
 	test_category("Input");
 	test_check("the idle RX pin is high", gpio_get(GPIO_P7_3));

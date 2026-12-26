@@ -76,6 +76,11 @@ int main(void) {
 	test_check("the ASC0 divider slows the ASC0 down 2 times", has_ratio(serial.characters_us, base.characters_us, 2, 1));
 	test_check("the ASC0 divider does not change the core", has_ratio(serial.loop_ticks, base.loop_ticks, 1, 1));
 
+	struct rates bus = measure_with(&SCU_SYSCON1, SCU_SYSCON1_PDCLKDIV, SCU_SYSCON1_PDCLKDIV_DIV4);
+	print_rates("PDCLKDIV / 4", &bus);
+	test_check("PDCLKDIV does not change the core", has_ratio(bus.loop_ticks, base.loop_ticks, 1, 1));
+	test_check("PDCLKDIV does not change the ASC0", has_ratio(bus.characters_us, base.characters_us, 1, 1));
+
 	struct rates timers = measure_with(&CGU_MOD_CLK, CGU_MOD_CLK_GPT, CGU_MOD_CLK_GPT_DIV4);
 	print_rates("GPT clock / 4", &timers);
 	test_check("the GPT divider slows T6 down 4 times", has_ratio(timers.loop_ticks, base.loop_ticks, 1, 4));
