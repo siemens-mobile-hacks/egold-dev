@@ -94,6 +94,14 @@ The second upload always uses `ramloader`.
 The code writes its step to `TRACE_STEP`, T4 records `IP`, `CSP`, `PSW` and `SP` after 10 ms, and `trace_print()` shows them after the restart.
 The `scan` test prints the core and X-Bus registers of the chip.
 
+The `rom-dump` test prints the 2 KiB boot ROM as Intel HEX and compares its hash with the PMB7850 ROM.
+The dumps are in `rom/brom/SOC.bin`:
+
+```sh
+./unit/run.sh rom-dump -d /dev/ttyUSB0 | grep -a '^:' > /tmp/rom.hex
+objcopy -I ihex -O binary /tmp/rom.hex rom/brom/pmb7850.bin
+```
+
 Like the PMB887x BSP, test_finish prints the TAP plan, a result line and a
 NUL terminator. The --test reader requires results numbered consecutively
 from 1, exactly one matching plan, no failures or bailouts and a final
