@@ -35,7 +35,7 @@ static volatile uint16_t first_errors;
 
 __attribute__((interrupt(ASC0_RX_IRQ))) static void handle_receive(void) {
 	uint16_t errors = ASC0_CON & ERROR_FLAGS;
-	uint16_t value = ASC0_RBUF;
+	uint16_t value = ASC0_RXB;
 	if (!received_count) {
 		first_value = value;
 		first_errors = errors;
@@ -54,7 +54,7 @@ static uint16_t start_receiver(const char *command, uint16_t control) {
 	printf("# HOST-CMD: WAIT %u\n# HOST-CMD: %s\n", HOST_PAUSE_MS, command);
 	test_delay_us(LAST_CHARACTER_US);
 	uint16_t saved = ASC0_CON;
-	(void) ASC0_RBUF;
+	(void) ASC0_RXB;
 	ASC0_CON = (saved & ~ASC0_CON_M) | control;
 	received_count = 0;
 	error_count = 0;
@@ -69,7 +69,7 @@ static void stop_receiver(uint16_t saved_control) {
 	CORE_PSW &= ~CORE_PSW_IEN;
 	IRQ_CONTROL(ASC0_RX_IRQ) = 0;
 	IRQ_CONTROL(ASC0_ERR_IRQ) = 0;
-	(void) ASC0_RBUF;
+	(void) ASC0_RXB;
 	ASC0_CON = saved_control;
 }
 
@@ -110,7 +110,7 @@ static void test_receive_case(const struct receive_case *receive) {
 	test_eq_u32("the receive interrupt comes once", 1, received_count);
 	test_eq_u32("the value is received", receive->value, first_value);
 	test_eq_u32("the error flags are set before the receive interrupt", receive->errors, first_errors);
-	test_eq_u32("reading RBUF keeps the error flags", receive->errors, errors);
+	test_eq_u32("reading RXB keeps the error flags", receive->errors, errors);
 	test_eq_u32("the software clears the error flags", 0, cleared);
 	test_eq_u32("an error calls the error interrupt", receive->errors ? 1 : 0, error_count);
 }

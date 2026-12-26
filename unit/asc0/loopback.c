@@ -14,9 +14,9 @@ void loopback_start(uint16_t control, uint16_t reload, uint16_t divider) {
 	ASC0_CON = 0;
 	ASC0_BG = reload;
 	ASC0_FDV = divider;
-	(void) ASC0_RBUF;
+	(void) ASC0_RXB;
 	IRQ_CONTROL(ASC0_TX_IRQ) = 0;
-	IRQ_CONTROL(ASC0_TB_IRQ) = 0;
+	IRQ_CONTROL(ASC0_TBUF_IRQ) = 0;
 	IRQ_CONTROL(ASC0_RX_IRQ) = 0;
 	IRQ_CONTROL(ASC0_ERR_IRQ) = 0;
 	ASC0_CON = control | ASC0_CON_LB | ASC0_CON_CON_R;
@@ -25,17 +25,17 @@ void loopback_start(uint16_t control, uint16_t reload, uint16_t divider) {
 // With OEN a character that is unread at a new setup raises OE on the next one.
 void loopback_stop(void) {
 	test_delay_us(LAST_CHARACTER_US);
-	(void) ASC0_RBUF;
+	(void) ASC0_RXB;
 	sio_init();
 	PORT_P7ALT0 |= TX_PIN_MASK;
 }
 
 bool loopback_transfer(uint16_t value, uint16_t *received) {
 	IRQ_CONTROL(ASC0_RX_IRQ) = 0;
-	ASC0_TBUF = value;
+	ASC0_TXB = value;
 	if (!test_wait_for_flag(&IRQ_CONTROL(ASC0_RX_IRQ), ITC_IC_IR, FRAME_TIMEOUT_MS))
 		return false;
-	*received = ASC0_RBUF;
+	*received = ASC0_RXB;
 	return true;
 }
 
@@ -45,7 +45,7 @@ uint32_t loopback_measure_us(uint16_t characters) {
 		if (index == 1)
 			start = stopwatch_get();
 		IRQ_CONTROL(ASC0_TX_IRQ) = 0;
-		ASC0_TBUF = 0x55;
+		ASC0_TXB = 0x55;
 		if (!test_wait_for_flag(&IRQ_CONTROL(ASC0_TX_IRQ), ITC_IC_IR, FRAME_TIMEOUT_MS))
 			return 0;
 	}

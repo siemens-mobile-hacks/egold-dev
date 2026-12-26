@@ -97,7 +97,7 @@ static void detector_start(uint16_t options, uint16_t divider) {
 	ASC0_CON = 0;
 	ASC0_BG = 0;
 	ASC0_FDV = divider;
-	(void) ASC0_RBUF;
+	(void) ASC0_RXB;
 	ASC0_CON = ASC0_CON_M_ASYNC_8BIT | ASC0_CON_REN | ASC0_CON_FDE | ASC0_CON_CON_R;
 	ASC0_ABCON = options | ASC0_ABCON_ABEN;
 }
@@ -118,7 +118,7 @@ static uint16_t receive_next(void) {
 	if (!test_wait_for_flag(&IRQ_CONTROL(ASC0_RX_IRQ), ITC_IC_IR, CHARACTER_TIMEOUT_MS))
 		return NOT_RECEIVED;
 	IRQ_CONTROL(ASC0_RX_IRQ) = 0;
-	return ASC0_RBUF;
+	return ASC0_RXB;
 }
 
 // The host changes the settings of its port at once and sends later, when the detector runs: the change makes noise.
@@ -145,7 +145,7 @@ static void detect(
 	result->start_control = ASC0_CON;
 	result->is_detected = wait_for_detection();
 	test_delay_us(1000);
-	(void) ASC0_RBUF;
+	(void) ASC0_RXB;
 	IRQ_CONTROL(ASC0_RX_IRQ) = 0;
 	result->status = ASC0_ABSTAT;
 	result->control = ASC0_CON;
@@ -242,8 +242,8 @@ static void test_lost_character(void) {
 static void test_echo(void) {
 	struct autobaud_result during_detection;
 	struct autobaud_result always;
-	detect(&AT_CASE, ASC0_ABCON_ABEM_DETECTION, STANDARD_DIVIDER, "EXPECT 006174; ", &during_detection);
-	detect(&AT_CASE, ASC0_ABCON_ABEM_ALWAYS, STANDARD_DIVIDER, "EXPECT 006174; ", &always);
+	detect(&AT_CASE, ASC0_ABCON_ABEM_ECHO_DET, STANDARD_DIVIDER, "EXPECT 006174; ", &during_detection);
+	detect(&AT_CASE, ASC0_ABCON_ABEM_ECHO_ALWAYS, STANDARD_DIVIDER, "EXPECT 006174; ", &always);
 
 	test_category("Echo");
 	test_check("the detection works with the echo during the detection", during_detection.is_detected);

@@ -34,7 +34,7 @@ static const struct window WINDOWS[] = {
 static uint16_t first_values[0x400];
 
 static bool has_read_side_effect(uint16_t address) {
-	return address == (uint16_t) &ASC0_RBUF;
+	return address == (uint16_t) &ASC0_RXB;
 }
 
 // Every value is sent before the next read: after a hang the last line shows the address.

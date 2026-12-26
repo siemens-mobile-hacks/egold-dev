@@ -10,7 +10,7 @@ void sio_init(void) {
 
 void sio_putc(char ch) {
 	IRQ_CONTROL(ASC0_TX_IRQ) &= ~ITC_IC_IR;
-	ASC0_TBUF = (uint8_t) ch;
+	ASC0_TXB = (uint8_t) ch;
 	while (!(IRQ_CONTROL(ASC0_TX_IRQ) & ITC_IC_IR))
 		;
 }

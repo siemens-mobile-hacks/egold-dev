@@ -48,7 +48,7 @@ __attribute__((interrupt(PEC_EOP_IRQ))) static void handle_end(void) {
 __attribute__((interrupt(SECOND_IRQ))) static void handle_second(void) {
 }
 
-__attribute__((interrupt(ASC0_TB_IRQ))) static void handle_transmit_end(void) {
+__attribute__((interrupt(ASC0_TBUF_IRQ))) static void handle_transmit_end(void) {
 	transmit_end_count++;
 }
 
@@ -258,18 +258,18 @@ static void test_serial(void) {
 	loopback_start(SERIAL_CONTROL, SERIAL_RELOAD, 0);
 	receive_end_count = 0;
 	transmit_end_count = 0;
-	configure_channel(0, (uint32_t) &sent[1], (uint16_t) &ASC0_TBUF,
+	configure_channel(0, (uint32_t) &sent[1], (uint16_t) &ASC0_TXB,
 		PEC_PECC0__BWT | PEC_PECC0__INC_SRC | (SERIAL_BYTES - 1));
-	configure_channel(1, (uint16_t) &ASC0_RBUF, (uint32_t) received,
+	configure_channel(1, (uint16_t) &ASC0_RXB, (uint32_t) received,
 		PEC_PECC0__BWT | PEC_PECC0__INC_DST | SERIAL_BYTES);
-	IRQ_CONTROL(ASC0_TB_IRQ) = ITC_IC_IE | (14 << ITC_IC_ILVL_SHIFT);
+	IRQ_CONTROL(ASC0_TBUF_IRQ) = ITC_IC_IE | (14 << ITC_IC_ILVL_SHIFT);
 	IRQ_CONTROL(ASC0_RX_IRQ) = ITC_IC_IE | (14 << ITC_IC_ILVL_SHIFT) | 1;
 	stopwatch_t start = stopwatch_get();
-	ASC0_TBUF = sent[0];
+	ASC0_TXB = sent[0];
 	while ((stopwatch_t) (stopwatch_get() - start) < (SERIAL_BYTES + 2) * SERIAL_CHARACTER_TICKS)
 		;
 	bool has_overrun = (ASC0_CON & ASC0_CON_OE) != 0;
-	IRQ_CONTROL(ASC0_TB_IRQ) = 0;
+	IRQ_CONTROL(ASC0_TBUF_IRQ) = 0;
 	IRQ_CONTROL(ASC0_RX_IRQ) = 0;
 	configure_channel(0, 0, 0, 0);
 	configure_channel(1, 0, 0, 0);
@@ -421,7 +421,7 @@ int main(void) {
 	irq_set_handler(TRIGGER_IRQ, handle_trigger);
 	irq_set_handler(PEC_EOP_IRQ, handle_end);
 	irq_set_handler(SECOND_IRQ, handle_second);
-	irq_set_handler(ASC0_TB_IRQ, handle_transmit_end);
+	irq_set_handler(ASC0_TBUF_IRQ, handle_transmit_end);
 	irq_set_handler(ASC0_RX_IRQ, handle_receive_end);
 	CORE_PSW |= CORE_PSW_IEN;
 

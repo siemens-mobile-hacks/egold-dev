@@ -22,15 +22,15 @@
 #define	ASC1_TX_IRQ			IRQ_ITC(56)
 #define	ASC1_RX_IRQ			IRQ_ITC(57)
 #define	ASC1_ERR_IRQ		IRQ_ITC(58)
-#define	ASC1_TB_IRQ			IRQ_ITC(59)
-#define	ASC0_TB_IRQ			IRQ_ITC(71)
+#define	ASC1_TBUF_IRQ		IRQ_ITC(59)
+#define	ASC0_TBUF_IRQ		IRQ_ITC(71)
 #define	ASC0_ABSTART_IRQ	IRQ_ITC(72)
 #define	PEC_EOP_IRQ			IRQ_ITC(76)
 #define	ASC0_ABDET_IRQ		IRQ_ITC(82)
 
 
 // ASC0
-// Asynchronous/synchronous serial interface with FIFOs, autobaud detection and flow control
+// Asynchronous/synchronous serial interface ASC with FIFOs, autobaud detection and flow control (see ip/ifx/USART)
 /* Autobaud status */
 #define	ASC0_ABSTAT						MMIO16(0xF0B8)
 #define	ASC0_ABSTAT_FCSDET				BIT(0)			 // First character is a small letter
@@ -69,31 +69,28 @@
 #define	ASC0_ABCON_ABSTEN				BIT(2)			 // Start of autobaud detection interrupt enable
 #define	ASC0_ABCON_ABDETEN				BIT(3)			 // Autobaud detected interrupt enable
 #define	ASC0_ABCON_FCDETEN				BIT(4)			 // Autobaud detected interrupt already after the first character
-#define	ASC0_ABCON_ABEM					GENMASK(9, 8)	 // Echo mode
-#define	ASC0_ABCON_ABEM_SHIFT			8
-#define	ASC0_ABCON_ABEM_OFF				0x0
-#define	ASC0_ABCON_ABEM_DETECTION		0x100
-#define	ASC0_ABCON_ABEM_ALWAYS			0x200
+#define	ASC0_ABCON_ABEM_ECHO_DET		BIT(8)			 // Autobaud echo mode enabled during detection
+#define	ASC0_ABCON_ABEM_ECHO_ALWAYS		BIT(9)			 // Autobaud echo mode always enabled
 #define	ASC0_ABCON_TXINV				BIT(10)			 // Transmitter inversion
 #define	ASC0_ABCON_RXINV				BIT(11)			 // Receiver inversion
 
 /* IrDA pulse mode and width */
-#define	ASC0_PWM						MMIO16(0xFEAA)
-#define	ASC0_PWM_PW_VALUE				GENMASK(7, 0)	 // Pulse width
-#define	ASC0_PWM_PW_VALUE_SHIFT			0
-#define	ASC0_PWM_IRPW					BIT(8)			 // Pulse width selection
-#define	ASC0_PWM_IRPW_BIT_TIME_3_16		0x0
-#define	ASC0_PWM_IRPW_PW_VALUE			0x100
+#define	ASC0_PMW						MMIO16(0xFEAA)
+#define	ASC0_PMW_PW_VALUE				GENMASK(7, 0)	 // Pulse width
+#define	ASC0_PMW_PW_VALUE_SHIFT			0
+#define	ASC0_PMW_IRPW					BIT(8)			 // Pulse width selection
+#define	ASC0_PMW_IRPW_BIT_TIME_3_16		0x0
+#define	ASC0_PMW_IRPW_PW_VALUE			0x100
 
 /* Transmit buffer */
-#define	ASC0_TBUF						MMIO16(0xFEB0)
-#define	ASC0_TBUF_TD_VALUE				GENMASK(8, 0)	 // Transmit data
-#define	ASC0_TBUF_TD_VALUE_SHIFT		0
+#define	ASC0_TXB						MMIO16(0xFEB0)
+#define	ASC0_TXB_TD_VALUE				GENMASK(8, 0)	 // Transmit data
+#define	ASC0_TXB_TD_VALUE_SHIFT			0
 
 /* Receive buffer */
-#define	ASC0_RBUF						MMIO16(0xFEB2)
-#define	ASC0_RBUF_RD_VALUE				GENMASK(8, 0)	 // Receive data
-#define	ASC0_RBUF_RD_VALUE_SHIFT		0
+#define	ASC0_RXB						MMIO16(0xFEB2)
+#define	ASC0_RXB_RD_VALUE				GENMASK(8, 0)	 // Receive data
+#define	ASC0_RXB_RD_VALUE_SHIFT			0
 
 /* Baud rate timer reload */
 #define	ASC0_BG							MMIO16(0xFEB4)
@@ -145,7 +142,7 @@
 
 
 // ASC1
-// Asynchronous/synchronous serial interface with FIFOs, autobaud detection and flow control
+// Asynchronous/synchronous serial interface ASC with FIFOs, autobaud detection and flow control (see ip/ifx/USART)
 /* Transmit FIFO control */
 #define	ASC1_TXFCON						MMIO16(0xF0A4)
 #define	ASC1_TXFCON_TXFEN				BIT(0)			 // FIFO enable
@@ -170,14 +167,14 @@
 #define	ASC1_FSTAT_TXFFL_SHIFT			8
 
 /* Transmit buffer */
-#define	ASC1_TBUF						MMIO16(0xFE70)
-#define	ASC1_TBUF_TD_VALUE				GENMASK(8, 0)	 // Transmit data
-#define	ASC1_TBUF_TD_VALUE_SHIFT		0
+#define	ASC1_TXB						MMIO16(0xFE70)
+#define	ASC1_TXB_TD_VALUE				GENMASK(8, 0)	 // Transmit data
+#define	ASC1_TXB_TD_VALUE_SHIFT			0
 
 /* Receive buffer */
-#define	ASC1_RBUF						MMIO16(0xFE72)
-#define	ASC1_RBUF_RD_VALUE				GENMASK(8, 0)	 // Receive data
-#define	ASC1_RBUF_RD_VALUE_SHIFT		0
+#define	ASC1_RXB						MMIO16(0xFE72)
+#define	ASC1_RXB_RD_VALUE				GENMASK(8, 0)	 // Receive data
+#define	ASC1_RXB_RD_VALUE_SHIFT			0
 
 /* Baud rate timer reload */
 #define	ASC1_BG							MMIO16(0xFE74)
@@ -190,12 +187,12 @@
 #define	ASC1_FDV_FD_VALUE_SHIFT			0
 
 /* IrDA pulse mode and width */
-#define	ASC1_PWM						MMIO16(0xFEAC)
-#define	ASC1_PWM_PW_VALUE				GENMASK(7, 0)	 // Pulse width
-#define	ASC1_PWM_PW_VALUE_SHIFT			0
-#define	ASC1_PWM_IRPW					BIT(8)			 // Pulse width selection
-#define	ASC1_PWM_IRPW_BIT_TIME_3_16		0x0
-#define	ASC1_PWM_IRPW_PW_VALUE			0x100
+#define	ASC1_PMW						MMIO16(0xFEAC)
+#define	ASC1_PMW_PW_VALUE				GENMASK(7, 0)	 // Pulse width
+#define	ASC1_PMW_PW_VALUE_SHIFT			0
+#define	ASC1_PMW_IRPW					BIT(8)			 // Pulse width selection
+#define	ASC1_PMW_IRPW_BIT_TIME_3_16		0x0
+#define	ASC1_PMW_IRPW_PW_VALUE			0x100
 
 /* Control */
 #define	ASC1_CON						MMIO16(0xFFB8)
@@ -237,9 +234,9 @@
 
 
 // CAPCOM1
-// Capture/compare unit 1: channels 0-7, timers T0 and T1
+// Capture/compare unit with 8 channels and 2 timers (see ip/ifx/CAPCOM)
 /* Capture/compare values of the channels 0-7 */
-#define	CAPCOM1_CC0_7							MMIO16(0xFE8E)
+#define	CAPCOM1_CC7								MMIO16(0xFE8E)
 
 /* Timer control */
 #define	CAPCOM1_T01CON							MMIO16(0xFF50)
@@ -266,208 +263,47 @@
 
 /* Module identification */
 #define	CAPCOM1_ID								MMIO16(0xFFEC)
-#define	CAPCOM1_ID_REV							GENMASK(7, 0)	 // Module revision
+#define	CAPCOM1_ID_REV							GENMASK(7, 0)
 #define	CAPCOM1_ID_REV_SHIFT					0
-#define	CAPCOM1_ID_NUMBER						GENMASK(15, 8)	 // Module number
+#define	CAPCOM1_ID_NUMBER						GENMASK(15, 8)
 #define	CAPCOM1_ID_NUMBER_SHIFT					8
 
 
 // CAPCOM2
-// Capture/compare unit 2: channels 16-23, timers T7 and T8
+// Capture/compare unit with 8 channels and 2 timers (see ip/ifx/CAPCOM)
 /* Timer control */
-#define	CAPCOM2_T78CON							MMIO16(0xFF20)
-#define	CAPCOM2_T78CON_T7I						GENMASK(2, 0)	 // Timer T7 input selection: the prescaler in timer mode, the edge in counter mode
-#define	CAPCOM2_T78CON_T7I_SHIFT				0
-#define	CAPCOM2_T78CON_T7I_OVERFLOW_UNDERFLOW	0x0
-#define	CAPCOM2_T78CON_T7I_RISING_EDGE			0x1
-#define	CAPCOM2_T78CON_T7I_FALLING_EDGE			0x2
-#define	CAPCOM2_T78CON_T7I_BOTH_EDGES			0x3
-#define	CAPCOM2_T78CON_T7M						BIT(3)			 // Timer T7 mode
-#define	CAPCOM2_T78CON_T7M_TIMER				0x0
-#define	CAPCOM2_T78CON_T7M_COUNTER				0x8
-#define	CAPCOM2_T78CON_T7R						BIT(6)			 // Timer T7 run
-#define	CAPCOM2_T78CON_T8I						GENMASK(10, 8)	 // Timer T8 input selection: the prescaler in timer mode, the edge in counter mode
-#define	CAPCOM2_T78CON_T8I_SHIFT				8
-#define	CAPCOM2_T78CON_T8I_OVERFLOW_UNDERFLOW	0x0
-#define	CAPCOM2_T78CON_T8I_RISING_EDGE			0x100
-#define	CAPCOM2_T78CON_T8I_FALLING_EDGE			0x200
-#define	CAPCOM2_T78CON_T8I_BOTH_EDGES			0x300
-#define	CAPCOM2_T78CON_T8M						BIT(11)			 // Timer T8 mode
-#define	CAPCOM2_T78CON_T8M_TIMER				0x0
-#define	CAPCOM2_T78CON_T8M_COUNTER				0x800
-#define	CAPCOM2_T78CON_T8R						BIT(14)			 // Timer T8 run
+#define	CAPCOM2_T01CON							MMIO16(0xFF20)
+#define	CAPCOM2_T01CON_T0I						GENMASK(2, 0)	 // Timer T0 input selection: the prescaler in timer mode, the edge in counter mode
+#define	CAPCOM2_T01CON_T0I_SHIFT				0
+#define	CAPCOM2_T01CON_T0I_OVERFLOW_UNDERFLOW	0x0
+#define	CAPCOM2_T01CON_T0I_RISING_EDGE			0x1
+#define	CAPCOM2_T01CON_T0I_FALLING_EDGE			0x2
+#define	CAPCOM2_T01CON_T0I_BOTH_EDGES			0x3
+#define	CAPCOM2_T01CON_T0M						BIT(3)			 // Timer T0 mode
+#define	CAPCOM2_T01CON_T0M_TIMER				0x0
+#define	CAPCOM2_T01CON_T0M_COUNTER				0x8
+#define	CAPCOM2_T01CON_T0R						BIT(6)			 // Timer T0 run
+#define	CAPCOM2_T01CON_T1I						GENMASK(10, 8)	 // Timer T1 input selection: the prescaler in timer mode, the edge in counter mode
+#define	CAPCOM2_T01CON_T1I_SHIFT				8
+#define	CAPCOM2_T01CON_T1I_OVERFLOW_UNDERFLOW	0x0
+#define	CAPCOM2_T01CON_T1I_RISING_EDGE			0x100
+#define	CAPCOM2_T01CON_T1I_FALLING_EDGE			0x200
+#define	CAPCOM2_T01CON_T1I_BOTH_EDGES			0x300
+#define	CAPCOM2_T01CON_T1M						BIT(11)			 // Timer T1 mode
+#define	CAPCOM2_T01CON_T1M_TIMER				0x0
+#define	CAPCOM2_T01CON_T1M_COUNTER				0x800
+#define	CAPCOM2_T01CON_T1R						BIT(14)			 // Timer T1 run
 
 /* Module identification */
 #define	CAPCOM2_ID								MMIO16(0xFFEE)
-#define	CAPCOM2_ID_REV							GENMASK(7, 0)	 // Module revision
+#define	CAPCOM2_ID_REV							GENMASK(7, 0)
 #define	CAPCOM2_ID_REV_SHIFT					0
-#define	CAPCOM2_ID_NUMBER						GENMASK(15, 8)	 // Module number
+#define	CAPCOM2_ID_NUMBER						GENMASK(15, 8)
 #define	CAPCOM2_ID_NUMBER_SHIFT					8
 
 
-// CORE
-// C166 core special function registers (C166S V1, XC167-16 System Units)
-/* Core identification */
-#define	CORE_CPUID					MMIO16(0xF00C)
-#define	CORE_CPUID_REV				GENMASK(7, 0)					 // Core revision
-#define	CORE_CPUID_REV_SHIFT		0
-#define	CORE_CPUID_NUMBER			GENMASK(15, 8)					 // Module number
-#define	CORE_CPUID_NUMBER_SHIFT		8
-
-/* Data page pointer */
-#define	CORE_DPP(n)					MMIO16(0xFE00 + ((n) * 0x2))
-#define	CORE_DPP0					MMIO16(0xFE00)
-#define	CORE_DPP1					MMIO16(0xFE02)
-#define	CORE_DPP2					MMIO16(0xFE04)
-#define	CORE_DPP3					MMIO16(0xFE06)
-#define	CORE_DPP_PN					GENMASK(9, 0)					 // Data page number
-#define	CORE_DPP_PN_SHIFT			0
-
-/* Code segment pointer */
-#define	CORE_CSP					MMIO16(0xFE08)
-#define	CORE_CSP_SEGNR				GENMASK(7, 0)					 // Code segment number
-#define	CORE_CSP_SEGNR_SHIFT		0
-
-/* Multiply/divide high word */
-#define	CORE_MDH					MMIO16(0xFE0C)
-
-/* Multiply/divide low word */
-#define	CORE_MDL					MMIO16(0xFE0E)
-
-/* Context pointer */
-#define	CORE_CP						MMIO16(0xFE10)
-
-/* Stack pointer */
-#define	CORE_SP						MMIO16(0xFE12)
-
-/* Stack overflow limit */
-#define	CORE_STKOV					MMIO16(0xFE14)
-
-/* Stack underflow limit */
-#define	CORE_STKUN					MMIO16(0xFE16)
-
-/* Multiply/divide control */
-#define	CORE_MDC					MMIO16(0xFF0E)
-#define	CORE_MDC_STEPS				GENMASK(3, 0)					 // Steps left of an interrupted operation
-#define	CORE_MDC_STEPS_SHIFT		0
-#define	CORE_MDC_MDRIU				BIT(4)							 // Multiply/divide registers in use
-#define	CORE_MDC_FLAGS				GENMASK(7, 5)					 // Result flags of an interrupted operation
-#define	CORE_MDC_FLAGS_SHIFT		5
-
-/* Program status word */
-#define	CORE_PSW					MMIO16(0xFF10)
-#define	CORE_PSW_N					BIT(0)							 // Negative
-#define	CORE_PSW_C					BIT(1)							 // Carry
-#define	CORE_PSW_V					BIT(2)							 // Overflow
-#define	CORE_PSW_Z					BIT(3)							 // Zero
-#define	CORE_PSW_E					BIT(4)							 // End of table
-#define	CORE_PSW_MULIP				BIT(5)							 // Multiply/divide in progress
-#define	CORE_PSW_USR0				BIT(6)							 // User flag 0
-#define	CORE_PSW_USR1				BIT(7)							 // User flag 1
-#define	CORE_PSW_BANK				GENMASK(9, 8)					 // Register bank
-#define	CORE_PSW_BANK_SHIFT			8
-#define	CORE_PSW_BANK_GLOBAL		0x0
-#define	CORE_PSW_BANK_LOCAL1		0x200
-#define	CORE_PSW_BANK_LOCAL2		0x300
-#define	CORE_PSW_HLDEN				BIT(10)							 // Hold enable
-#define	CORE_PSW_IEN				BIT(11)							 // Interrupt enable
-#define	CORE_PSW_ILVL				GENMASK(15, 12)					 // Core priority level
-#define	CORE_PSW_ILVL_SHIFT			12
-
-/* System configuration */
-#define	CORE_SYSCON					MMIO16(0xFF12)
-#define	CORE_SYSCON_VISIBLE			BIT(1)							 // Accesses of the internal bus visible on the external bus
-#define	CORE_SYSCON_XPEN			BIT(2)							 // X-Bus peripherals enable
-#define	CORE_SYSCON_CSCFG			BIT(6)							 // Chip select configuration
-#define	CORE_SYSCON_WRCFG			BIT(7)							 // Write configuration
-#define	CORE_SYSCON_BYTDIS			BIT(9)							 // Byte high enable disable
-#define	CORE_SYSCON_ROMEN			BIT(10)							 // Internal ROM enable
-#define	CORE_SYSCON_SGTDIS			BIT(11)							 // Segmentation disable
-#define	CORE_SYSCON_ROMS1			BIT(12)							 // Internal ROM in the segment 1
-#define	CORE_SYSCON_STKSZ			GENMASK(15, 13)					 // System stack size
-#define	CORE_SYSCON_STKSZ_SHIFT		13
-#define	CORE_SYSCON_STKSZ_WORDS256	0x0
-#define	CORE_SYSCON_STKSZ_WORDS128	0x2000
-#define	CORE_SYSCON_STKSZ_WORDS64	0x4000
-#define	CORE_SYSCON_STKSZ_WORDS32	0x6000
-#define	CORE_SYSCON_STKSZ_WORDS512	0x8000
-#define	CORE_SYSCON_STKSZ_LINEAR	0xE000
-
-/* Constant zeros */
-#define	CORE_ZEROS					MMIO16(0xFF1C)
-
-/* Constant ones */
-#define	CORE_ONES					MMIO16(0xFF1E)
-
-/* Trap flags */
-#define	CORE_TFR					MMIO16(0xFFAC)
-#define	CORE_TFR_ILLBUS				BIT(0)							 // Illegal external bus access
-#define	CORE_TFR_ILLINA				BIT(1)							 // Illegal instruction access
-#define	CORE_TFR_ILLOPA				BIT(2)							 // Illegal word operand access
-#define	CORE_TFR_PRTFLT				BIT(3)							 // Protection fault
-#define	CORE_TFR_UNDOPC				BIT(7)							 // Undefined opcode
-#define	CORE_TFR_DEBTRAP			BIT(12)							 // Debug trap
-#define	CORE_TFR_STKUF				BIT(13)							 // Stack underflow
-#define	CORE_TFR_STKOF				BIT(14)							 // Stack overflow
-#define	CORE_TFR_NMI				BIT(15)							 // Non-maskable interrupt
-
-
-// EBU
-// External bus controller
-/* Address windows 1-4 */
-#define	EBU_ADDRSEL1_(n)				MMIO16(0xFE18 + ((n) * 0x2))
-#define	EBU_ADDRSEL1_0					MMIO16(0xFE18)
-#define	EBU_ADDRSEL1_1					MMIO16(0xFE1A)
-#define	EBU_ADDRSEL1_2					MMIO16(0xFE1C)
-#define	EBU_ADDRSEL1_3					MMIO16(0xFE1E)
-#define	EBU_ADDRSEL1__RGSZ				GENMASK(3, 0)					 // Size of the window
-#define	EBU_ADDRSEL1__RGSZ_SHIFT		0
-#define	EBU_ADDRSEL1__RGSAD				GENMASK(15, 4)					 // Start address of the window
-#define	EBU_ADDRSEL1__RGSAD_SHIFT		4
-
-/* Bus control outside of the windows */
-#define	EBU_BUSCON0						MMIO16(0xFF0C)
-#define	EBU_BUSCON0_MCTC				GENMASK(3, 0)					 // Memory cycle time: 15 minus the number of the wait states
-#define	EBU_BUSCON0_MCTC_SHIFT			0
-#define	EBU_BUSCON0_RWDC				BIT(4)							 // No read/write delay
-#define	EBU_BUSCON0_MTTC				BIT(5)							 // No tristate wait state
-#define	EBU_BUSCON0_BTYP				GENMASK(7, 6)					 // Bus type
-#define	EBU_BUSCON0_BTYP_SHIFT			6
-#define	EBU_BUSCON0_BTYP_DEMUX_8BIT		0x0
-#define	EBU_BUSCON0_BTYP_DEMUX_16BIT	0x80
-#define	EBU_BUSCON0_EWEN				BIT(8)							 // Early write
-#define	EBU_BUSCON0_ALECTL				BIT(9)							 // Lengthened ALE
-#define	EBU_BUSCON0_BUSACT				BIT(10)							 // Bus active
-#define	EBU_BUSCON0_BSWC				BIT(11)							 // Tristate wait state between two windows
-#define	EBU_BUSCON0_RDYEN				BIT(12)							 // READY input enable
-#define	EBU_BUSCON0_CSREN				BIT(14)							 // Read chip select enable
-#define	EBU_BUSCON0_CSWEN				BIT(15)							 // Write chip select enable
-
-/* Bus control of the windows 1-4 */
-#define	EBU_BUSCON1_(n)					MMIO16(0xFF14 + ((n) * 0x2))
-#define	EBU_BUSCON1_0					MMIO16(0xFF14)
-#define	EBU_BUSCON1_1					MMIO16(0xFF16)
-#define	EBU_BUSCON1_2					MMIO16(0xFF18)
-#define	EBU_BUSCON1_3					MMIO16(0xFF1A)
-#define	EBU_BUSCON1__MCTC				GENMASK(3, 0)					 // Memory cycle time: 15 minus the number of the wait states
-#define	EBU_BUSCON1__MCTC_SHIFT			0
-#define	EBU_BUSCON1__RWDC				BIT(4)							 // No read/write delay
-#define	EBU_BUSCON1__MTTC				BIT(5)							 // No tristate wait state
-#define	EBU_BUSCON1__BTYP				GENMASK(7, 6)					 // Bus type
-#define	EBU_BUSCON1__BTYP_SHIFT			6
-#define	EBU_BUSCON1__BTYP_DEMUX_8BIT	0x0
-#define	EBU_BUSCON1__BTYP_DEMUX_16BIT	0x80
-#define	EBU_BUSCON1__EWEN				BIT(8)							 // Early write
-#define	EBU_BUSCON1__ALECTL				BIT(9)							 // Lengthened ALE
-#define	EBU_BUSCON1__BUSACT				BIT(10)							 // Bus active
-#define	EBU_BUSCON1__BSWC				BIT(11)							 // Tristate wait state between two windows
-#define	EBU_BUSCON1__RDYEN				BIT(12)							 // READY input enable
-#define	EBU_BUSCON1__CSREN				BIT(14)							 // Read chip select enable
-#define	EBU_BUSCON1__CSWEN				BIT(15)							 // Write chip select enable
-
-
 // GPT
-// General purpose timer unit GPT12E: block GPT1 with T2-T4, block GPT2 with T5, T6 and CAPREL
+// General purpose timer unit: block GPT1 with T2-T4, block GPT2 with T5, T6 and CAPREL (see GPT12 in AURIX TC27x datasheet)
 /* Auxiliary timer T2 */
 #define	GPT_T2							MMIO16(0xFE40)
 
@@ -705,9 +541,9 @@
 // Keypad interface
 /* Module identification */
 #define	KEYPAD_ID					MMIO16(0xEF18)
-#define	KEYPAD_ID_REV				GENMASK(7, 0)	 // Module revision
+#define	KEYPAD_ID_REV				GENMASK(7, 0)
 #define	KEYPAD_ID_REV_SHIFT			0
-#define	KEYPAD_ID_NUMBER			GENMASK(15, 8)	 // Module number
+#define	KEYPAD_ID_NUMBER			GENMASK(15, 8)
 #define	KEYPAD_ID_NUMBER_SHIFT		8
 
 /* Keypad input */
@@ -733,155 +569,8 @@
 #define	PCL_FLASHIN_WRITE_ENABLE_CS1_ENABLED	0x60
 
 
-// PEC
-// Peripheral event controller of the C166S V1
-/* Segment pointers of the channels 12-15 */
-#define	PEC_PECSN12_(n)			MMIO16(0xFEB8 + ((n) * 0x2))
-#define	PEC_PECSN12_0			MMIO16(0xFEB8)
-#define	PEC_PECSN12_1			MMIO16(0xFEBA)
-#define	PEC_PECSN12_2			MMIO16(0xFEBC)
-#define	PEC_PECSN12_3			MMIO16(0xFEBE)
-#define	PEC_PECSN12__SRC		GENMASK(7, 0)					 // Source segment
-#define	PEC_PECSN12__SRC_SHIFT	0
-#define	PEC_PECSN12__DST		GENMASK(15, 8)					 // Destination segment
-#define	PEC_PECSN12__DST_SHIFT	8
-
-/* Control of the channels 0-7 */
-#define	PEC_PECC0_(n)			MMIO16(0xFEC0 + ((n) * 0x2))
-#define	PEC_PECC0_0				MMIO16(0xFEC0)
-#define	PEC_PECC0_1				MMIO16(0xFEC2)
-#define	PEC_PECC0_2				MMIO16(0xFEC4)
-#define	PEC_PECC0_3				MMIO16(0xFEC6)
-#define	PEC_PECC0_4				MMIO16(0xFEC8)
-#define	PEC_PECC0_5				MMIO16(0xFECA)
-#define	PEC_PECC0_6				MMIO16(0xFECC)
-#define	PEC_PECC0_7				MMIO16(0xFECE)
-#define	PEC_PECC0__COUNT		GENMASK(7, 0)					 // Transfer count
-#define	PEC_PECC0__COUNT_SHIFT	0
-#define	PEC_PECC0__BWT			BIT(8)							 // Byte transfer
-#define	PEC_PECC0__INC			GENMASK(10, 9)					 // Pointer increment
-#define	PEC_PECC0__INC_SHIFT	9
-#define	PEC_PECC0__INC_NONE		0x0
-#define	PEC_PECC0__INC_DST		0x200
-#define	PEC_PECC0__INC_SRC		0x400
-#define	PEC_PECC0__CL			BIT(11)							 // Channel link
-#define	PEC_PECC0__PLEV			GENMASK(13, 12)					 // Priority level group
-#define	PEC_PECC0__PLEV_SHIFT	12
-#define	PEC_PECC0__EOPINT		BIT(14)							 // End of PEC interrupt through EOPIC
-#define	PEC_PECC0__PT			BIT(15)							 // Long transfer count, only on the channels 0, 2, 4 and 6
-
-/* Segment pointers of the channels 0-7 */
-#define	PEC_PECSN0_(n)			MMIO16(0xFED0 + ((n) * 0x2))
-#define	PEC_PECSN0_0			MMIO16(0xFED0)
-#define	PEC_PECSN0_1			MMIO16(0xFED2)
-#define	PEC_PECSN0_2			MMIO16(0xFED4)
-#define	PEC_PECSN0_3			MMIO16(0xFED6)
-#define	PEC_PECSN0_4			MMIO16(0xFED8)
-#define	PEC_PECSN0_5			MMIO16(0xFEDA)
-#define	PEC_PECSN0_6			MMIO16(0xFEDC)
-#define	PEC_PECSN0_7			MMIO16(0xFEDE)
-#define	PEC_PECSN0__SRC			GENMASK(7, 0)					 // Source segment
-#define	PEC_PECSN0__SRC_SHIFT	0
-#define	PEC_PECSN0__DST			GENMASK(15, 8)					 // Destination segment
-#define	PEC_PECSN0__DST_SHIFT	8
-
-/* Segment pointers of the channels 8-11 */
-#define	PEC_PECSN8_(n)			MMIO16(0xFEE0 + ((n) * 0x2))
-#define	PEC_PECSN8_0			MMIO16(0xFEE0)
-#define	PEC_PECSN8_1			MMIO16(0xFEE2)
-#define	PEC_PECSN8_2			MMIO16(0xFEE4)
-#define	PEC_PECSN8_3			MMIO16(0xFEE6)
-#define	PEC_PECSN8__SRC			GENMASK(7, 0)					 // Source segment
-#define	PEC_PECSN8__SRC_SHIFT	0
-#define	PEC_PECSN8__DST			GENMASK(15, 8)					 // Destination segment
-#define	PEC_PECSN8__DST_SHIFT	8
-
-/* Control of the channels 8-11 */
-#define	PEC_PECC8_(n)			MMIO16(0xFEE8 + ((n) * 0x2))
-#define	PEC_PECC8_0				MMIO16(0xFEE8)
-#define	PEC_PECC8_1				MMIO16(0xFEEA)
-#define	PEC_PECC8_2				MMIO16(0xFEEC)
-#define	PEC_PECC8_3				MMIO16(0xFEEE)
-#define	PEC_PECC8__COUNT		GENMASK(7, 0)					 // Transfer count
-#define	PEC_PECC8__COUNT_SHIFT	0
-#define	PEC_PECC8__BWT			BIT(8)							 // Byte transfer
-#define	PEC_PECC8__INC			GENMASK(10, 9)					 // Pointer increment
-#define	PEC_PECC8__INC_SHIFT	9
-#define	PEC_PECC8__INC_NONE		0x0
-#define	PEC_PECC8__INC_DST		0x200
-#define	PEC_PECC8__INC_SRC		0x400
-#define	PEC_PECC8__CL			BIT(11)							 // Channel link
-#define	PEC_PECC8__PLEV			GENMASK(13, 12)					 // Priority level group
-#define	PEC_PECC8__PLEV_SHIFT	12
-#define	PEC_PECC8__EOPINT		BIT(14)							 // End of PEC interrupt through EOPIC
-
-/* Extended transfer count of the even channels 0-6 */
-#define	PEC_PECXC0_(n)			MMIO16(0xFEF0 + ((n) * 0x2))
-#define	PEC_PECXC0_0			MMIO16(0xFEF0)
-#define	PEC_PECXC0_1			MMIO16(0xFEF2)
-#define	PEC_PECXC0_2			MMIO16(0xFEF4)
-#define	PEC_PECXC0_3			MMIO16(0xFEF6)
-
-/* Control of the channels 12-15 */
-#define	PEC_PECC12_(n)			MMIO16(0xFEF8 + ((n) * 0x2))
-#define	PEC_PECC12_0			MMIO16(0xFEF8)
-#define	PEC_PECC12_1			MMIO16(0xFEFA)
-#define	PEC_PECC12_2			MMIO16(0xFEFC)
-#define	PEC_PECC12_3			MMIO16(0xFEFE)
-#define	PEC_PECC12__COUNT		GENMASK(7, 0)					 // Transfer count
-#define	PEC_PECC12__COUNT_SHIFT	0
-#define	PEC_PECC12__BWT			BIT(8)							 // Byte transfer
-#define	PEC_PECC12__INC			GENMASK(10, 9)					 // Pointer increment
-#define	PEC_PECC12__INC_SHIFT	9
-#define	PEC_PECC12__INC_NONE	0x0
-#define	PEC_PECC12__INC_DST		0x200
-#define	PEC_PECC12__INC_SRC		0x400
-#define	PEC_PECC12__CL			BIT(11)							 // Channel link
-#define	PEC_PECC12__PLEV		GENMASK(13, 12)					 // Priority level group
-#define	PEC_PECC12__PLEV_SHIFT	12
-#define	PEC_PECC12__EOPINT		BIT(14)							 // End of PEC interrupt through EOPIC
-
-/* End of PEC interrupts of the channels 0-7 */
-#define	PEC_PECISNC				MMIO16(0xFFA8)
-#define	PEC_PECISNC_C0IE		BIT(0)							 // Channel 0 interrupt enable
-#define	PEC_PECISNC_C0IR		BIT(1)							 // Channel 0 interrupt request
-#define	PEC_PECISNC_C1IE		BIT(2)							 // Channel 1 interrupt enable
-#define	PEC_PECISNC_C1IR		BIT(3)							 // Channel 1 interrupt request
-#define	PEC_PECISNC_C2IE		BIT(4)							 // Channel 2 interrupt enable
-#define	PEC_PECISNC_C2IR		BIT(5)							 // Channel 2 interrupt request
-#define	PEC_PECISNC_C3IE		BIT(6)							 // Channel 3 interrupt enable
-#define	PEC_PECISNC_C3IR		BIT(7)							 // Channel 3 interrupt request
-#define	PEC_PECISNC_C4IE		BIT(8)							 // Channel 4 interrupt enable
-#define	PEC_PECISNC_C4IR		BIT(9)							 // Channel 4 interrupt request
-#define	PEC_PECISNC_C5IE		BIT(10)							 // Channel 5 interrupt enable
-#define	PEC_PECISNC_C5IR		BIT(11)							 // Channel 5 interrupt request
-#define	PEC_PECISNC_C6IE		BIT(12)							 // Channel 6 interrupt enable
-#define	PEC_PECISNC_C6IR		BIT(13)							 // Channel 6 interrupt request
-#define	PEC_PECISNC_C7IE		BIT(14)							 // Channel 7 interrupt enable
-#define	PEC_PECISNC_C7IR		BIT(15)							 // Channel 7 interrupt request
-
-/* End of PEC interrupts of the channels 8-15 */
-#define	PEC_PECXISNC			MMIO16(0xFFBA)
-#define	PEC_PECXISNC_C8IE		BIT(0)							 // Channel 8 interrupt enable
-#define	PEC_PECXISNC_C8IR		BIT(1)							 // Channel 8 interrupt request
-#define	PEC_PECXISNC_C9IE		BIT(2)							 // Channel 9 interrupt enable
-#define	PEC_PECXISNC_C9IR		BIT(3)							 // Channel 9 interrupt request
-#define	PEC_PECXISNC_C10IE		BIT(4)							 // Channel 10 interrupt enable
-#define	PEC_PECXISNC_C10IR		BIT(5)							 // Channel 10 interrupt request
-#define	PEC_PECXISNC_C11IE		BIT(6)							 // Channel 11 interrupt enable
-#define	PEC_PECXISNC_C11IR		BIT(7)							 // Channel 11 interrupt request
-#define	PEC_PECXISNC_C12IE		BIT(8)							 // Channel 12 interrupt enable
-#define	PEC_PECXISNC_C12IR		BIT(9)							 // Channel 12 interrupt request
-#define	PEC_PECXISNC_C13IE		BIT(10)							 // Channel 13 interrupt enable
-#define	PEC_PECXISNC_C13IR		BIT(11)							 // Channel 13 interrupt request
-#define	PEC_PECXISNC_C14IE		BIT(12)							 // Channel 14 interrupt enable
-#define	PEC_PECXISNC_C14IR		BIT(13)							 // Channel 14 interrupt request
-#define	PEC_PECXISNC_C15IE		BIT(14)							 // Channel 15 interrupt enable
-#define	PEC_PECXISNC_C15IR		BIT(15)							 // Channel 15 interrupt request
-
-
 // PORT
-// Ports P0-P8 of the C167 (C167CR User's Manual) with the function selection of the E-GOLD
+// Ports P0-P8 (C167CR User's Manual) with function selection
 /* Port P3 function selection, bit 0 */
 #define	PORT_P3ALT0	MMIO16(0xF124)
 
@@ -929,9 +618,9 @@
 // Standby clock control unit
 /* Module identification */
 #define	SCCU_ID					MMIO16(0xEF88)
-#define	SCCU_ID_REV				GENMASK(7, 0)	 // Module revision
+#define	SCCU_ID_REV				GENMASK(7, 0)
 #define	SCCU_ID_REV_SHIFT		0
-#define	SCCU_ID_NUMBER			GENMASK(15, 8)	 // Module number
+#define	SCCU_ID_NUMBER			GENMASK(15, 8)
 #define	SCCU_ID_NUMBER_SHIFT	8
 
 /* Reference value written by the MCU */
@@ -949,9 +638,9 @@
 // System control unit: reset, protection, external interrupts, clocks and identification
 /* Module identification */
 #define	SCU_ID							MMIO16(0xF00E)
-#define	SCU_ID_REV						GENMASK(7, 0)	 // Module revision
+#define	SCU_ID_REV						GENMASK(7, 0)
 #define	SCU_ID_REV_SHIFT				0
-#define	SCU_ID_NUMBER					GENMASK(15, 8)	 // Module number
+#define	SCU_ID_NUMBER					GENMASK(15, 8)
 #define	SCU_ID_NUMBER_SHIFT				8
 
 /* Identification of the memory 2 */
@@ -1128,12 +817,12 @@
 
 
 // SSC
-// High-speed synchronous serial interface with FIFOs
+// High-speed synchronous serial interface with FIFOs (see ip/ifx/SSC)
 /* Module identification */
 #define	SSC_ID				MMIO16(0xF044)
-#define	SSC_ID_REV			GENMASK(7, 0)	 // Module revision
+#define	SSC_ID_REV			GENMASK(7, 0)
 #define	SSC_ID_REV_SHIFT	0
-#define	SSC_ID_NUMBER		GENMASK(15, 8)	 // Module number
+#define	SSC_ID_NUMBER		GENMASK(15, 8)
 #define	SSC_ID_NUMBER_SHIFT	8
 
 
@@ -1141,9 +830,9 @@
 // Time processing unit: GSM timer and RF control
 /* Module identification */
 #define	TPU_ID				MMIO16(0xE008)
-#define	TPU_ID_REV			GENMASK(7, 0)	 // Module revision
+#define	TPU_ID_REV			GENMASK(7, 0)
 #define	TPU_ID_REV_SHIFT	0
-#define	TPU_ID_NUMBER		GENMASK(15, 8)	 // Module number
+#define	TPU_ID_NUMBER		GENMASK(15, 8)
 #define	TPU_ID_NUMBER_SHIFT	8
 
 /* Time group enable, top part */
@@ -1156,7 +845,7 @@
 
 
 // WDT
-// Watchdog timer of the C166S V1 chips: the input clock is selected by software, a reset keeps the flags of the earlier ones
+// Watchdog timer of the C166 family (XC167-16 System Units, C167CR)
 /* Counter */
 #define	WDT_WDT					MMIO16(0xFEAE)
 
@@ -1171,6 +860,142 @@
 #define	WDT_WDTCON_WDTPRE		BIT(7)			 // Input prescaler
 #define	WDT_WDTCON_WDTREL		GENMASK(15, 8)	 // Reload value of the high byte
 #define	WDT_WDTCON_WDTREL_SHIFT	8
+
+
+// CGU
+// Clock generation unit
+/* Module identification */
+#define	CGU_ID					MMIO16(0xEFC8)
+#define	CGU_ID_REV				GENMASK(7, 0)
+#define	CGU_ID_REV_SHIFT		0
+#define	CGU_ID_NUMBER			GENMASK(15, 8)
+#define	CGU_ID_NUMBER_SHIFT		8
+
+/* Core clock */
+#define	CGU_CORE_CLK			MMIO16(0xEFD0)
+#define	CGU_CORE_CLK_DIV		GENMASK(10, 8)	 // Divider
+#define	CGU_CORE_CLK_DIV_SHIFT	8
+#define	CGU_CORE_CLK_DIV_DIV1	0x0
+#define	CGU_CORE_CLK_DIV_DIV2	0x100
+
+/* Module clocks */
+#define	CGU_MOD_CLK				MMIO16(0xEFDA)
+#define	CGU_MOD_CLK_ASC0		GENMASK(1, 0)	 // Clock of the ASC0
+#define	CGU_MOD_CLK_ASC0_SHIFT	0
+#define	CGU_MOD_CLK_ASC0_DIV2	0x0
+#define	CGU_MOD_CLK_ASC0_DIV1	0x1
+#define	CGU_MOD_CLK_SSC			GENMASK(5, 4)	 // Clock of the SSC
+#define	CGU_MOD_CLK_SSC_SHIFT	4
+#define	CGU_MOD_CLK_GPT			BIT(9)			 // Clock of the GPT
+#define	CGU_MOD_CLK_GPT_DIV4	0x0
+#define	CGU_MOD_CLK_GPT_DIV1	0x200
+
+
+// CORE
+// C166 core special function registers (C166S V1, XC167-16 System Units)
+/* Core identification */
+#define	CORE_CPUID					MMIO16(0xF00C)
+#define	CORE_CPUID_REV				GENMASK(7, 0)					 // Core revision
+#define	CORE_CPUID_REV_SHIFT		0
+#define	CORE_CPUID_NUMBER			GENMASK(15, 8)					 // Module number
+#define	CORE_CPUID_NUMBER_SHIFT		8
+
+/* Data page pointer */
+#define	CORE_DPP(n)					MMIO16(0xFE00 + ((n) * 0x2))
+#define	CORE_DPP0					MMIO16(0xFE00)
+#define	CORE_DPP1					MMIO16(0xFE02)
+#define	CORE_DPP2					MMIO16(0xFE04)
+#define	CORE_DPP3					MMIO16(0xFE06)
+#define	CORE_DPP_PN					GENMASK(9, 0)					 // Data page number
+#define	CORE_DPP_PN_SHIFT			0
+
+/* Code segment pointer */
+#define	CORE_CSP					MMIO16(0xFE08)
+#define	CORE_CSP_SEGNR				GENMASK(7, 0)					 // Code segment number
+#define	CORE_CSP_SEGNR_SHIFT		0
+
+/* Multiply/divide high word */
+#define	CORE_MDH					MMIO16(0xFE0C)
+
+/* Multiply/divide low word */
+#define	CORE_MDL					MMIO16(0xFE0E)
+
+/* Context pointer */
+#define	CORE_CP						MMIO16(0xFE10)
+
+/* Stack pointer */
+#define	CORE_SP						MMIO16(0xFE12)
+
+/* Stack overflow limit */
+#define	CORE_STKOV					MMIO16(0xFE14)
+
+/* Stack underflow limit */
+#define	CORE_STKUN					MMIO16(0xFE16)
+
+/* Multiply/divide control */
+#define	CORE_MDC					MMIO16(0xFF0E)
+#define	CORE_MDC_STEPS				GENMASK(3, 0)					 // Steps left of an interrupted operation
+#define	CORE_MDC_STEPS_SHIFT		0
+#define	CORE_MDC_MDRIU				BIT(4)							 // Multiply/divide registers in use
+#define	CORE_MDC_FLAGS				GENMASK(7, 5)					 // Result flags of an interrupted operation
+#define	CORE_MDC_FLAGS_SHIFT		5
+
+/* Program status word */
+#define	CORE_PSW					MMIO16(0xFF10)
+#define	CORE_PSW_N					BIT(0)							 // Negative
+#define	CORE_PSW_C					BIT(1)							 // Carry
+#define	CORE_PSW_V					BIT(2)							 // Overflow
+#define	CORE_PSW_Z					BIT(3)							 // Zero
+#define	CORE_PSW_E					BIT(4)							 // End of table
+#define	CORE_PSW_MULIP				BIT(5)							 // Multiply/divide in progress
+#define	CORE_PSW_USR0				BIT(6)							 // User flag 0
+#define	CORE_PSW_USR1				BIT(7)							 // User flag 1
+#define	CORE_PSW_BANK				GENMASK(9, 8)					 // Register bank
+#define	CORE_PSW_BANK_SHIFT			8
+#define	CORE_PSW_BANK_GLOBAL		0x0
+#define	CORE_PSW_BANK_LOCAL1		0x200
+#define	CORE_PSW_BANK_LOCAL2		0x300
+#define	CORE_PSW_HLDEN				BIT(10)							 // Hold enable
+#define	CORE_PSW_IEN				BIT(11)							 // Interrupt enable
+#define	CORE_PSW_ILVL				GENMASK(15, 12)					 // Core priority level
+#define	CORE_PSW_ILVL_SHIFT			12
+
+/* System configuration */
+#define	CORE_SYSCON					MMIO16(0xFF12)
+#define	CORE_SYSCON_VISIBLE			BIT(1)							 // Accesses of the internal bus visible on the external bus
+#define	CORE_SYSCON_XPEN			BIT(2)							 // X-Bus peripherals enable
+#define	CORE_SYSCON_CSCFG			BIT(6)							 // Chip select configuration
+#define	CORE_SYSCON_WRCFG			BIT(7)							 // Write configuration
+#define	CORE_SYSCON_BYTDIS			BIT(9)							 // Byte high enable disable
+#define	CORE_SYSCON_ROMEN			BIT(10)							 // Internal ROM enable
+#define	CORE_SYSCON_SGTDIS			BIT(11)							 // Segmentation disable
+#define	CORE_SYSCON_ROMS1			BIT(12)							 // Internal ROM in the segment 1
+#define	CORE_SYSCON_STKSZ			GENMASK(15, 13)					 // System stack size
+#define	CORE_SYSCON_STKSZ_SHIFT		13
+#define	CORE_SYSCON_STKSZ_WORDS256	0x0
+#define	CORE_SYSCON_STKSZ_WORDS128	0x2000
+#define	CORE_SYSCON_STKSZ_WORDS64	0x4000
+#define	CORE_SYSCON_STKSZ_WORDS32	0x6000
+#define	CORE_SYSCON_STKSZ_WORDS512	0x8000
+#define	CORE_SYSCON_STKSZ_LINEAR	0xE000
+
+/* Constant zeros */
+#define	CORE_ZEROS					MMIO16(0xFF1C)
+
+/* Constant ones */
+#define	CORE_ONES					MMIO16(0xFF1E)
+
+/* Trap flags */
+#define	CORE_TFR					MMIO16(0xFFAC)
+#define	CORE_TFR_ILLBUS				BIT(0)							 // Illegal external bus access
+#define	CORE_TFR_ILLINA				BIT(1)							 // Illegal instruction access
+#define	CORE_TFR_ILLOPA				BIT(2)							 // Illegal word operand access
+#define	CORE_TFR_PRTFLT				BIT(3)							 // Protection fault
+#define	CORE_TFR_UNDOPC				BIT(7)							 // Undefined opcode
+#define	CORE_TFR_DEBTRAP			BIT(12)							 // Debug trap
+#define	CORE_TFR_STKUF				BIT(13)							 // Stack underflow
+#define	CORE_TFR_STKOF				BIT(14)							 // Stack overflow
+#define	CORE_TFR_NMI				BIT(15)							 // Non-maskable interrupt
 
 
 // XBUS
@@ -1205,30 +1030,202 @@
 #define	XBUS_XBCON1__RDYEN				BIT(12)							 // READY enable
 
 
-// CGU
-// Clock generation unit of the PMB7850
-/* Module identification */
-#define	CGU_ID					MMIO16(0xEFC8)
-#define	CGU_ID_REV				GENMASK(7, 0)	 // Module revision
-#define	CGU_ID_REV_SHIFT		0
-#define	CGU_ID_NUMBER			GENMASK(15, 8)	 // Module number
-#define	CGU_ID_NUMBER_SHIFT		8
+// EBU
+// External bus controller
+/* Address windows 1-4 */
+#define	EBU_ADDRSEL1_(n)				MMIO16(0xFE18 + ((n) * 0x2))
+#define	EBU_ADDRSEL1_0					MMIO16(0xFE18)
+#define	EBU_ADDRSEL1_1					MMIO16(0xFE1A)
+#define	EBU_ADDRSEL1_2					MMIO16(0xFE1C)
+#define	EBU_ADDRSEL1_3					MMIO16(0xFE1E)
+#define	EBU_ADDRSEL1__RGSZ				GENMASK(3, 0)					 // Size of the window
+#define	EBU_ADDRSEL1__RGSZ_SHIFT		0
+#define	EBU_ADDRSEL1__RGSAD				GENMASK(15, 4)					 // Start address of the window
+#define	EBU_ADDRSEL1__RGSAD_SHIFT		4
 
-/* Core clock */
-#define	CGU_CORE_CLK			MMIO16(0xEFD0)
-#define	CGU_CORE_CLK_DIV		GENMASK(10, 8)	 // Divider
-#define	CGU_CORE_CLK_DIV_SHIFT	8
-#define	CGU_CORE_CLK_DIV_DIV1	0x0
-#define	CGU_CORE_CLK_DIV_DIV2	0x100
+/* Bus control outside of the windows */
+#define	EBU_BUSCON0						MMIO16(0xFF0C)
+#define	EBU_BUSCON0_MCTC				GENMASK(3, 0)					 // Memory cycle time: 15 minus the number of the wait states
+#define	EBU_BUSCON0_MCTC_SHIFT			0
+#define	EBU_BUSCON0_RWDC				BIT(4)							 // No read/write delay
+#define	EBU_BUSCON0_MTTC				BIT(5)							 // No tristate wait state
+#define	EBU_BUSCON0_BTYP				GENMASK(7, 6)					 // Bus type
+#define	EBU_BUSCON0_BTYP_SHIFT			6
+#define	EBU_BUSCON0_BTYP_DEMUX_8BIT		0x0
+#define	EBU_BUSCON0_BTYP_DEMUX_16BIT	0x80
+#define	EBU_BUSCON0_EWEN				BIT(8)							 // Early write
+#define	EBU_BUSCON0_ALECTL				BIT(9)							 // Lengthened ALE
+#define	EBU_BUSCON0_BUSACT				BIT(10)							 // Bus active
+#define	EBU_BUSCON0_BSWC				BIT(11)							 // Tristate wait state between two windows
+#define	EBU_BUSCON0_RDYEN				BIT(12)							 // READY input enable
+#define	EBU_BUSCON0_CSREN				BIT(14)							 // Read chip select enable
+#define	EBU_BUSCON0_CSWEN				BIT(15)							 // Write chip select enable
 
-/* Module clocks */
-#define	CGU_MOD_CLK				MMIO16(0xEFDA)
-#define	CGU_MOD_CLK_ASC0		GENMASK(1, 0)	 // Clock of the ASC0
-#define	CGU_MOD_CLK_ASC0_SHIFT	0
-#define	CGU_MOD_CLK_ASC0_DIV2	0x0
-#define	CGU_MOD_CLK_ASC0_DIV1	0x1
-#define	CGU_MOD_CLK_SSC			GENMASK(5, 4)	 // Clock of the SSC
-#define	CGU_MOD_CLK_SSC_SHIFT	4
-#define	CGU_MOD_CLK_GPT			BIT(9)			 // Clock of the GPT
-#define	CGU_MOD_CLK_GPT_DIV4	0x0
-#define	CGU_MOD_CLK_GPT_DIV1	0x200
+/* Bus control of the windows 1-4 */
+#define	EBU_BUSCON1_(n)					MMIO16(0xFF14 + ((n) * 0x2))
+#define	EBU_BUSCON1_0					MMIO16(0xFF14)
+#define	EBU_BUSCON1_1					MMIO16(0xFF16)
+#define	EBU_BUSCON1_2					MMIO16(0xFF18)
+#define	EBU_BUSCON1_3					MMIO16(0xFF1A)
+#define	EBU_BUSCON1__MCTC				GENMASK(3, 0)					 // Memory cycle time: 15 minus the number of the wait states
+#define	EBU_BUSCON1__MCTC_SHIFT			0
+#define	EBU_BUSCON1__RWDC				BIT(4)							 // No read/write delay
+#define	EBU_BUSCON1__MTTC				BIT(5)							 // No tristate wait state
+#define	EBU_BUSCON1__BTYP				GENMASK(7, 6)					 // Bus type
+#define	EBU_BUSCON1__BTYP_SHIFT			6
+#define	EBU_BUSCON1__BTYP_DEMUX_8BIT	0x0
+#define	EBU_BUSCON1__BTYP_DEMUX_16BIT	0x80
+#define	EBU_BUSCON1__EWEN				BIT(8)							 // Early write
+#define	EBU_BUSCON1__ALECTL				BIT(9)							 // Lengthened ALE
+#define	EBU_BUSCON1__BUSACT				BIT(10)							 // Bus active
+#define	EBU_BUSCON1__BSWC				BIT(11)							 // Tristate wait state between two windows
+#define	EBU_BUSCON1__RDYEN				BIT(12)							 // READY input enable
+#define	EBU_BUSCON1__CSREN				BIT(14)							 // Read chip select enable
+#define	EBU_BUSCON1__CSWEN				BIT(15)							 // Write chip select enable
+
+
+// PEC
+// Peripheral event controller of the C166S V1
+/* Segment pointers of the channels 12-15 */
+#define	PEC_PECSN12_(n)			MMIO16(0xFEB8 + ((n) * 0x2))
+#define	PEC_PECSN12_0			MMIO16(0xFEB8)
+#define	PEC_PECSN12_1			MMIO16(0xFEBA)
+#define	PEC_PECSN12_2			MMIO16(0xFEBC)
+#define	PEC_PECSN12_3			MMIO16(0xFEBE)
+#define	PEC_PECSN12__SRC		GENMASK(7, 0)					 // Source segment
+#define	PEC_PECSN12__SRC_SHIFT	0
+#define	PEC_PECSN12__DST		GENMASK(15, 8)					 // Destination segment
+#define	PEC_PECSN12__DST_SHIFT	8
+
+/* Control of the channels 0-7 */
+#define	PEC_PECC0_(n)			MMIO16(0xFEC0 + ((n) * 0x2))
+#define	PEC_PECC0_0				MMIO16(0xFEC0)
+#define	PEC_PECC0_1				MMIO16(0xFEC2)
+#define	PEC_PECC0_2				MMIO16(0xFEC4)
+#define	PEC_PECC0_3				MMIO16(0xFEC6)
+#define	PEC_PECC0_4				MMIO16(0xFEC8)
+#define	PEC_PECC0_5				MMIO16(0xFECA)
+#define	PEC_PECC0_6				MMIO16(0xFECC)
+#define	PEC_PECC0_7				MMIO16(0xFECE)
+#define	PEC_PECC0__COUNT		GENMASK(7, 0)					 // Transfer count
+#define	PEC_PECC0__COUNT_SHIFT	0
+#define	PEC_PECC0__BWT			BIT(8)							 // Byte transfer
+#define	PEC_PECC0__INC			GENMASK(10, 9)					 // Pointer increment
+#define	PEC_PECC0__INC_SHIFT	9
+#define	PEC_PECC0__INC_NONE		0x0
+#define	PEC_PECC0__INC_DST		0x200
+#define	PEC_PECC0__INC_SRC		0x400
+#define	PEC_PECC0__CL			BIT(11)							 // Channel link
+#define	PEC_PECC0__PLEV			GENMASK(13, 12)					 // Priority level group
+#define	PEC_PECC0__PLEV_SHIFT	12
+#define	PEC_PECC0__EOPINT		BIT(14)							 // End of PEC interrupt through EOPIC
+#define	PEC_PECC0__PT			BIT(15)							 // Long transfer count, only on the channels 0, 2, 4 and 6
+
+/* Segment pointers of the channels 0-7 */
+#define	PEC_PECSN0_(n)			MMIO16(0xFED0 + ((n) * 0x2))
+#define	PEC_PECSN0_0			MMIO16(0xFED0)
+#define	PEC_PECSN0_1			MMIO16(0xFED2)
+#define	PEC_PECSN0_2			MMIO16(0xFED4)
+#define	PEC_PECSN0_3			MMIO16(0xFED6)
+#define	PEC_PECSN0_4			MMIO16(0xFED8)
+#define	PEC_PECSN0_5			MMIO16(0xFEDA)
+#define	PEC_PECSN0_6			MMIO16(0xFEDC)
+#define	PEC_PECSN0_7			MMIO16(0xFEDE)
+#define	PEC_PECSN0__SRC			GENMASK(7, 0)					 // Source segment
+#define	PEC_PECSN0__SRC_SHIFT	0
+#define	PEC_PECSN0__DST			GENMASK(15, 8)					 // Destination segment
+#define	PEC_PECSN0__DST_SHIFT	8
+
+/* Segment pointers of the channels 8-11 */
+#define	PEC_PECSN8_(n)			MMIO16(0xFEE0 + ((n) * 0x2))
+#define	PEC_PECSN8_0			MMIO16(0xFEE0)
+#define	PEC_PECSN8_1			MMIO16(0xFEE2)
+#define	PEC_PECSN8_2			MMIO16(0xFEE4)
+#define	PEC_PECSN8_3			MMIO16(0xFEE6)
+#define	PEC_PECSN8__SRC			GENMASK(7, 0)					 // Source segment
+#define	PEC_PECSN8__SRC_SHIFT	0
+#define	PEC_PECSN8__DST			GENMASK(15, 8)					 // Destination segment
+#define	PEC_PECSN8__DST_SHIFT	8
+
+/* Control of the channels 8-11 */
+#define	PEC_PECC8_(n)			MMIO16(0xFEE8 + ((n) * 0x2))
+#define	PEC_PECC8_0				MMIO16(0xFEE8)
+#define	PEC_PECC8_1				MMIO16(0xFEEA)
+#define	PEC_PECC8_2				MMIO16(0xFEEC)
+#define	PEC_PECC8_3				MMIO16(0xFEEE)
+#define	PEC_PECC8__COUNT		GENMASK(7, 0)					 // Transfer count
+#define	PEC_PECC8__COUNT_SHIFT	0
+#define	PEC_PECC8__BWT			BIT(8)							 // Byte transfer
+#define	PEC_PECC8__INC			GENMASK(10, 9)					 // Pointer increment
+#define	PEC_PECC8__INC_SHIFT	9
+#define	PEC_PECC8__INC_NONE		0x0
+#define	PEC_PECC8__INC_DST		0x200
+#define	PEC_PECC8__INC_SRC		0x400
+#define	PEC_PECC8__CL			BIT(11)							 // Channel link
+#define	PEC_PECC8__PLEV			GENMASK(13, 12)					 // Priority level group
+#define	PEC_PECC8__PLEV_SHIFT	12
+#define	PEC_PECC8__EOPINT		BIT(14)							 // End of PEC interrupt through EOPIC
+
+/* Extended transfer count of the even channels 0-6 */
+#define	PEC_PECXC0_(n)			MMIO16(0xFEF0 + ((n) * 0x2))
+#define	PEC_PECXC0_0			MMIO16(0xFEF0)
+#define	PEC_PECXC0_1			MMIO16(0xFEF2)
+#define	PEC_PECXC0_2			MMIO16(0xFEF4)
+#define	PEC_PECXC0_3			MMIO16(0xFEF6)
+
+/* Control of the channels 12-15 */
+#define	PEC_PECC12_(n)			MMIO16(0xFEF8 + ((n) * 0x2))
+#define	PEC_PECC12_0			MMIO16(0xFEF8)
+#define	PEC_PECC12_1			MMIO16(0xFEFA)
+#define	PEC_PECC12_2			MMIO16(0xFEFC)
+#define	PEC_PECC12_3			MMIO16(0xFEFE)
+#define	PEC_PECC12__COUNT		GENMASK(7, 0)					 // Transfer count
+#define	PEC_PECC12__COUNT_SHIFT	0
+#define	PEC_PECC12__BWT			BIT(8)							 // Byte transfer
+#define	PEC_PECC12__INC			GENMASK(10, 9)					 // Pointer increment
+#define	PEC_PECC12__INC_SHIFT	9
+#define	PEC_PECC12__INC_NONE	0x0
+#define	PEC_PECC12__INC_DST		0x200
+#define	PEC_PECC12__INC_SRC		0x400
+#define	PEC_PECC12__CL			BIT(11)							 // Channel link
+#define	PEC_PECC12__PLEV		GENMASK(13, 12)					 // Priority level group
+#define	PEC_PECC12__PLEV_SHIFT	12
+#define	PEC_PECC12__EOPINT		BIT(14)							 // End of PEC interrupt through EOPIC
+
+/* End of PEC interrupts of the channels 0-7 */
+#define	PEC_PECISNC				MMIO16(0xFFA8)
+#define	PEC_PECISNC_C0IE		BIT(0)							 // Channel 0 interrupt enable
+#define	PEC_PECISNC_C0IR		BIT(1)							 // Channel 0 interrupt request
+#define	PEC_PECISNC_C1IE		BIT(2)							 // Channel 1 interrupt enable
+#define	PEC_PECISNC_C1IR		BIT(3)							 // Channel 1 interrupt request
+#define	PEC_PECISNC_C2IE		BIT(4)							 // Channel 2 interrupt enable
+#define	PEC_PECISNC_C2IR		BIT(5)							 // Channel 2 interrupt request
+#define	PEC_PECISNC_C3IE		BIT(6)							 // Channel 3 interrupt enable
+#define	PEC_PECISNC_C3IR		BIT(7)							 // Channel 3 interrupt request
+#define	PEC_PECISNC_C4IE		BIT(8)							 // Channel 4 interrupt enable
+#define	PEC_PECISNC_C4IR		BIT(9)							 // Channel 4 interrupt request
+#define	PEC_PECISNC_C5IE		BIT(10)							 // Channel 5 interrupt enable
+#define	PEC_PECISNC_C5IR		BIT(11)							 // Channel 5 interrupt request
+#define	PEC_PECISNC_C6IE		BIT(12)							 // Channel 6 interrupt enable
+#define	PEC_PECISNC_C6IR		BIT(13)							 // Channel 6 interrupt request
+#define	PEC_PECISNC_C7IE		BIT(14)							 // Channel 7 interrupt enable
+#define	PEC_PECISNC_C7IR		BIT(15)							 // Channel 7 interrupt request
+
+/* End of PEC interrupts of the channels 8-15 */
+#define	PEC_PECXISNC			MMIO16(0xFFBA)
+#define	PEC_PECXISNC_C8IE		BIT(0)							 // Channel 8 interrupt enable
+#define	PEC_PECXISNC_C8IR		BIT(1)							 // Channel 8 interrupt request
+#define	PEC_PECXISNC_C9IE		BIT(2)							 // Channel 9 interrupt enable
+#define	PEC_PECXISNC_C9IR		BIT(3)							 // Channel 9 interrupt request
+#define	PEC_PECXISNC_C10IE		BIT(4)							 // Channel 10 interrupt enable
+#define	PEC_PECXISNC_C10IR		BIT(5)							 // Channel 10 interrupt request
+#define	PEC_PECXISNC_C11IE		BIT(6)							 // Channel 11 interrupt enable
+#define	PEC_PECXISNC_C11IR		BIT(7)							 // Channel 11 interrupt request
+#define	PEC_PECXISNC_C12IE		BIT(8)							 // Channel 12 interrupt enable
+#define	PEC_PECXISNC_C12IR		BIT(9)							 // Channel 12 interrupt request
+#define	PEC_PECXISNC_C13IE		BIT(10)							 // Channel 13 interrupt enable
+#define	PEC_PECXISNC_C13IR		BIT(11)							 // Channel 13 interrupt request
+#define	PEC_PECXISNC_C14IE		BIT(12)							 // Channel 14 interrupt enable
+#define	PEC_PECXISNC_C14IR		BIT(13)							 // Channel 14 interrupt request
+#define	PEC_PECXISNC_C15IE		BIT(14)							 // Channel 15 interrupt enable
+#define	PEC_PECXISNC_C15IR		BIT(15)							 // Channel 15 interrupt request

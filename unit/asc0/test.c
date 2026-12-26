@@ -54,7 +54,7 @@ __attribute__((interrupt(ASC0_TX_IRQ))) static void handle_transmit(void) {
 	transmit_count++;
 }
 
-__attribute__((interrupt(ASC0_TB_IRQ))) static void handle_buffer(void) {
+__attribute__((interrupt(ASC0_TBUF_IRQ))) static void handle_buffer(void) {
 	buffer_count++;
 }
 
@@ -116,8 +116,8 @@ static uint32_t wait_for_request_us(volatile uint16_t __sfr *control, stopwatch_
 static void test_request_times(void) {
 	loopback_start(FRAME_CONTROL, FRAME_RELOAD, 0);
 	stopwatch_t start = stopwatch_get();
-	ASC0_TBUF = 0x55;
-	uint32_t buffer_us = wait_for_request_us(&IRQ_CONTROL(ASC0_TB_IRQ), start);
+	ASC0_TXB = 0x55;
+	uint32_t buffer_us = wait_for_request_us(&IRQ_CONTROL(ASC0_TBUF_IRQ), start);
 	uint32_t transmit_us = wait_for_request_us(&IRQ_CONTROL(ASC0_TX_IRQ), start);
 	uint32_t receive_us = wait_for_request_us(&IRQ_CONTROL(ASC0_RX_IRQ), start);
 	loopback_stop();
@@ -138,23 +138,23 @@ static void enable_request(volatile uint16_t __sfr *control, uint16_t group) {
 static void test_interrupts(void) {
 	loopback_start(FRAME_CONTROL | ASC0_CON_OEN, FRAME_RELOAD, 0);
 	enable_request(&IRQ_CONTROL(ASC0_TX_IRQ), 0);
-	enable_request(&IRQ_CONTROL(ASC0_TB_IRQ), 1);
+	enable_request(&IRQ_CONTROL(ASC0_TBUF_IRQ), 1);
 	enable_request(&IRQ_CONTROL(ASC0_RX_IRQ), 2);
 	enable_request(&IRQ_CONTROL(ASC0_ERR_IRQ), 3);
 	CORE_PSW |= CORE_PSW_IEN;
-	ASC0_TBUF = 0x11;
+	ASC0_TXB = 0x11;
 	test_delay_us(2 * FRAME_US);
 	uint16_t counts[] = { transmit_count, buffer_count, receive_count, error_count };
 
-	ASC0_TBUF = 0x22;
+	ASC0_TXB = 0x22;
 	test_delay_us(2 * FRAME_US);
 	bool has_overrun = (ASC0_CON & ASC0_CON_OE) != 0;
 	uint16_t overrun_errors = error_count;
-	uint16_t overrun_value = ASC0_RBUF;
+	uint16_t overrun_value = ASC0_RXB;
 	CORE_PSW &= ~CORE_PSW_IEN;
 	loopback_stop();
 	IRQ_CONTROL(ASC0_TX_IRQ) = 0;
-	IRQ_CONTROL(ASC0_TB_IRQ) = 0;
+	IRQ_CONTROL(ASC0_TBUF_IRQ) = 0;
 	IRQ_CONTROL(ASC0_RX_IRQ) = 0;
 	IRQ_CONTROL(ASC0_ERR_IRQ) = 0;
 
@@ -176,7 +176,7 @@ static void test_disabled(void) {
 
 	loopback_start(FRAME_CONTROL, FRAME_RELOAD, 0);
 	ASC0_CON &= ~ASC0_CON_CON_R;
-	ASC0_TBUF = 0x55;
+	ASC0_TXB = 0x55;
 	bool has_transmitted = test_wait_for_flag(&IRQ_CONTROL(ASC0_TX_IRQ), ITC_IC_IR, 5);
 	loopback_stop();
 
@@ -189,14 +189,14 @@ static void test_transmit_buffer(void) {
 	loopback_start(FRAME_CONTROL | ASC0_CON_OEN, FRAME_RELOAD, 0);
 	uint16_t values[2] = { 0, 0 };
 	stopwatch_t start = stopwatch_get();
-	ASC0_TBUF = 0x31;
-	test_wait_for_flag(&IRQ_CONTROL(ASC0_TB_IRQ), ITC_IC_IR, 1);
-	ASC0_TBUF = 0x32;
+	ASC0_TXB = 0x31;
+	test_wait_for_flag(&IRQ_CONTROL(ASC0_TBUF_IRQ), ITC_IC_IR, 1);
+	ASC0_TXB = 0x32;
 	uint32_t times_us[2];
 	for (uint16_t index = 0; index < ARRAY_SIZE(values); index++) {
 		times_us[index] = wait_for_request_us(&IRQ_CONTROL(ASC0_RX_IRQ), start);
 		IRQ_CONTROL(ASC0_RX_IRQ) = 0;
-		values[index] = ASC0_RBUF;
+		values[index] = ASC0_RXB;
 	}
 	loopback_stop();
 
@@ -210,18 +210,18 @@ static void test_transmit_buffer(void) {
 // The second character starts at a known time: right after the first one.
 static void test_rate_change(void) {
 	loopback_start(FRAME_CONTROL, FRAME_RELOAD, 0);
-	ASC0_TBUF = 0xAA;
-	test_wait_for_flag(&IRQ_CONTROL(ASC0_TB_IRQ), ITC_IC_IR, 1);
-	ASC0_TBUF = 0x55;
+	ASC0_TXB = 0xAA;
+	test_wait_for_flag(&IRQ_CONTROL(ASC0_TBUF_IRQ), ITC_IC_IR, 1);
+	ASC0_TXB = 0x55;
 	test_wait_for_flag(&IRQ_CONTROL(ASC0_RX_IRQ), ITC_IC_IR, 1);
 	stopwatch_t start = stopwatch_get();
 	IRQ_CONTROL(ASC0_RX_IRQ) = 0;
-	(void) ASC0_RBUF;
+	(void) ASC0_RXB;
 	test_delay_us(FRAME_US / 2);
 	ASC0_BG = 2 * (FRAME_RELOAD + 1) - 1;
 	uint32_t change_us = stopwatch_elapsed_us(start);
 	uint32_t duration_us = wait_for_request_us(&IRQ_CONTROL(ASC0_RX_IRQ), start);
-	uint16_t received = ASC0_RBUF;
+	uint16_t received = ASC0_RXB;
 	loopback_stop();
 
 	test_category("Rate change inside a character");
@@ -233,14 +233,14 @@ static void test_rate_change(void) {
 
 static void test_receiver_enable(void) {
 	loopback_start(FRAME_CONTROL, FRAME_RELOAD, 0);
-	ASC0_TBUF = 0x55;
+	ASC0_TXB = 0x55;
 	test_delay_us(FRAME_US / 2);
 	ASC0_CON &= ~ASC0_CON_REN;
 	test_delay_us(2 * FRAME_US);
 	bool has_finished = (IRQ_CONTROL(ASC0_RX_IRQ) & ITC_IC_IR) != 0;
-	uint16_t finished_value = ASC0_RBUF;
+	uint16_t finished_value = ASC0_RXB;
 	IRQ_CONTROL(ASC0_RX_IRQ) = 0;
-	ASC0_TBUF = 0x66;
+	ASC0_TXB = 0x66;
 	test_delay_us(2 * FRAME_US);
 	bool has_ignored = !(IRQ_CONTROL(ASC0_RX_IRQ) & ITC_IC_IR);
 	ASC0_CON |= ASC0_CON_REN;
@@ -285,13 +285,13 @@ static void test_synchronous(void) {
 static void test_irda(void) {
 	uint16_t received[3] = { 0xFFFF, 0xFFFF, 0xFFFF };
 	loopback_start(ASC0_CON_M_ASYNC_IRDA_8BIT | ASC0_CON_REN | ASC0_CON_FEN, FRAME_RELOAD, 0);
-	ASC0_PWM = ASC0_PWM_IRPW_BIT_TIME_3_16;
+	ASC0_PMW = ASC0_PMW_IRPW_BIT_TIME_3_16;
 	loopback_transfer(0xA5, &received[0]);
-	ASC0_PWM = ASC0_PWM_IRPW_PW_VALUE | IRDA_PULSE_WIDTH;
+	ASC0_PMW = ASC0_PMW_IRPW_PW_VALUE | IRDA_PULSE_WIDTH;
 	loopback_transfer(0x5A, &received[1]);
-	ASC0_PWM = ASC0_PWM_IRPW_PW_VALUE;
+	ASC0_PMW = ASC0_PMW_IRPW_PW_VALUE;
 	bool has_received = loopback_transfer(0x55, &received[2]);
-	ASC0_PWM = 0;
+	ASC0_PMW = 0;
 	loopback_stop();
 
 	test_category("IrDA mode");
@@ -303,7 +303,7 @@ static void test_irda(void) {
 int main(void) {
 	test_start("Serial interface ASC0");
 	irq_set_handler(ASC0_TX_IRQ, handle_transmit);
-	irq_set_handler(ASC0_TB_IRQ, handle_buffer);
+	irq_set_handler(ASC0_TBUF_IRQ, handle_buffer);
 	irq_set_handler(ASC0_RX_IRQ, handle_receive);
 	irq_set_handler(ASC0_ERR_IRQ, handle_error);
 

@@ -35,9 +35,9 @@ static uint16_t count_interrupts(uint16_t edge, uint16_t source) {
 	IRQ_CONTROL(SCU_FEX0_IRQ) = ITC_IC_IE | (5 << ITC_IC_ILVL_SHIFT);
 	CORE_PSW |= CORE_PSW_IEN;
 	for (uint16_t index = 0; index < 2; index++) {
-		ASC0_TBUF = 0x55;
+		ASC0_TXB = 0x55;
 		test_delay_us(CHARACTER_US);
-		(void) ASC0_RBUF;
+		(void) ASC0_RXB;
 	}
 	CORE_PSW &= ~CORE_PSW_IEN;
 	IRQ_CONTROL(SCU_FEX0_IRQ) = 0;

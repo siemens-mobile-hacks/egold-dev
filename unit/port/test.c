@@ -9,7 +9,7 @@
 
 static uint32_t measure_tx_low_us(void) {
 	stopwatch_t start = stopwatch_get();
-	ASC0_TBUF = '@';
+	ASC0_TXB = '@';
 	while (gpio_get(GPIO_P7_4) && stopwatch_elapsed_us(start) < 1000)
 		;
 	start = stopwatch_get();

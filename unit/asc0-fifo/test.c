@@ -57,7 +57,7 @@ static bool take_request(volatile uint16_t __sfr *control) {
 }
 
 static void send_and_wait(uint16_t value) {
-	ASC0_TBUF = value;
+	ASC0_TXB = value;
 	test_delay_us(2 * FRAME_US);
 }
 
@@ -67,18 +67,18 @@ static void test_transmit_overflow(void) {
 	uint16_t values[FIFO_SIZE + 1];
 	fifo_start(FIFO_OFF, TX_FIFO | TX_TRIGGER(1), FRAME_RELOAD);
 	for (uint16_t index = 0; index <= FIFO_SIZE; index++) {
-		ASC0_TBUF = 0x40 + index;
+		ASC0_TXB = 0x40 + index;
 		levels[index] = get_transmit_level();
 	}
 	bool has_early_error = take_request(&IRQ_CONTROL(ASC0_ERR_IRQ));
-	ASC0_TBUF = 0x7F;
+	ASC0_TXB = 0x7F;
 	levels[FIFO_SIZE + 1] = get_transmit_level();
 	bool has_error = take_request(&IRQ_CONTROL(ASC0_ERR_IRQ));
 	bool has_flag = (ASC0_CON & ASC0_CON_OE) != 0;
 	for (uint16_t index = 0; index < ARRAY_SIZE(values); index++) {
 		test_wait_for_flag(&IRQ_CONTROL(ASC0_RX_IRQ), ITC_IC_IR, 5);
 		IRQ_CONTROL(ASC0_RX_IRQ) = 0;
-		values[index] = ASC0_RBUF;
+		values[index] = ASC0_RXB;
 	}
 	uint16_t final_level = get_transmit_level();
 	fifo_stop();
@@ -112,10 +112,10 @@ static void test_receive_overflow(void) {
 	bool has_flag = (ASC0_CON & ASC0_CON_OE) != 0;
 	ASC0_CON &= ~ASC0_CON_OE;
 	for (uint16_t index = 0; index < FIFO_SIZE; index++)
-		values[index] = ASC0_RBUF;
+		values[index] = ASC0_RXB;
 	uint16_t empty_level = get_receive_level();
 	bool has_late_error = take_request(&IRQ_CONTROL(ASC0_ERR_IRQ));
-	(void) ASC0_RBUF;
+	(void) ASC0_RXB;
 	uint16_t underflow_level = get_receive_level();
 	bool has_underflow = take_request(&IRQ_CONTROL(ASC0_ERR_IRQ));
 	bool has_underflow_flag = (ASC0_CON & ASC0_CON_OE) != 0;
@@ -144,7 +144,7 @@ static void test_receive_trigger(void) {
 		send_and_wait(index);
 		has_request[index] = take_request(&IRQ_CONTROL(ASC0_RX_IRQ));
 	}
-	(void) ASC0_RBUF;
+	(void) ASC0_RXB;
 	bool has_read_request = take_request(&IRQ_CONTROL(ASC0_RX_IRQ));
 	fifo_stop();
 
@@ -152,7 +152,7 @@ static void test_receive_trigger(void) {
 	test_check("no request below the level", !has_request[0] && !has_request[1]);
 	test_check("a request at the level", has_request[2]);
 	test_check("a request for each character above the level", has_request[3]);
-	test_check("reading RBUF makes no request", !has_read_request);
+	test_check("reading RXB makes no request", !has_read_request);
 }
 
 static void test_transmit_trigger(void) {
@@ -161,12 +161,12 @@ static void test_transmit_trigger(void) {
 	uint16_t transmit_requests = 0;
 	fifo_start(FIFO_OFF, TX_FIFO | TX_TRIGGER(3), FRAME_RELOAD);
 	for (uint16_t index = 0; index < 7; index++)
-		ASC0_TBUF = index;
-	(void) take_request(&IRQ_CONTROL(ASC0_TB_IRQ));
+		ASC0_TXB = index;
+	(void) take_request(&IRQ_CONTROL(ASC0_TBUF_IRQ));
 	(void) take_request(&IRQ_CONTROL(ASC0_TX_IRQ));
 	stopwatch_t start = stopwatch_get();
 	while (stopwatch_elapsed_us(start) < 8 * FRAME_US) {
-		if (take_request(&IRQ_CONTROL(ASC0_TB_IRQ)) && buffer_requests < FIFO_SIZE)
+		if (take_request(&IRQ_CONTROL(ASC0_TBUF_IRQ)) && buffer_requests < FIFO_SIZE)
 			buffer_levels[buffer_requests++] = get_transmit_level();
 		if (take_request(&IRQ_CONTROL(ASC0_TX_IRQ)))
 			transmit_requests++;
@@ -187,7 +187,7 @@ static void test_flush(void) {
 	ASC0_RXFCON |= ASC0_RXFCON_RXFFLU;
 	uint16_t flushed_level = get_receive_level();
 	send_and_wait(3);
-	uint16_t value = ASC0_RBUF;
+	uint16_t value = ASC0_RXB;
 	send_and_wait(4);
 	ASC0_CON &= ~ASC0_CON_REN;
 	uint16_t stopped_level = get_receive_level();
@@ -198,13 +198,13 @@ static void test_flush(void) {
 
 	fifo_start(RX_FIFO | RX_TRIGGER(1), TX_FIFO | TX_TRIGGER(1), FRAME_RELOAD);
 	for (uint16_t index = 0; index < 4; index++)
-		ASC0_TBUF = 0x10 + index;
+		ASC0_TXB = 0x10 + index;
 	uint16_t filled_level = get_transmit_level();
 	ASC0_TXFCON |= ASC0_TXFCON_TXFFLU;
 	uint16_t flushed_transmit_level = get_transmit_level();
 	test_delay_us(5 * FRAME_US);
 	uint16_t received_level = get_receive_level();
-	uint16_t running_value = ASC0_RBUF;
+	uint16_t running_value = ASC0_RXB;
 	fifo_stop();
 
 	test_category("Flush");
@@ -223,9 +223,9 @@ static void test_transparent_receive(void) {
 	bool has_first = take_request(&IRQ_CONTROL(ASC0_RX_IRQ));
 	send_and_wait(2);
 	bool has_second = take_request(&IRQ_CONTROL(ASC0_RX_IRQ));
-	(void) ASC0_RBUF;
+	(void) ASC0_RXB;
 	bool has_after_read = take_request(&IRQ_CONTROL(ASC0_RX_IRQ));
-	(void) ASC0_RBUF;
+	(void) ASC0_RXB;
 	bool has_after_last = take_request(&IRQ_CONTROL(ASC0_RX_IRQ));
 	fifo_stop();
 
@@ -240,21 +240,21 @@ static void test_transparent_transmit(void) {
 	uint16_t requests = 0;
 	loopback_start(ASC0_CON_M_ASYNC_8BIT | ASC0_CON_REN | ASC0_CON_OEN, FRAME_RELOAD, 0);
 	ASC0_TXFCON = FIFO_OFF;
-	(void) take_request(&IRQ_CONTROL(ASC0_TB_IRQ));
+	(void) take_request(&IRQ_CONTROL(ASC0_TBUF_IRQ));
 	ASC0_TXFCON = TX_TRANSPARENT;
-	bool has_enable_request = take_request(&IRQ_CONTROL(ASC0_TB_IRQ));
-	ASC0_TBUF = 0;
-	(void) take_request(&IRQ_CONTROL(ASC0_TB_IRQ));
+	bool has_enable_request = take_request(&IRQ_CONTROL(ASC0_TBUF_IRQ));
+	ASC0_TXB = 0;
+	(void) take_request(&IRQ_CONTROL(ASC0_TBUF_IRQ));
 	for (uint16_t index = 1; index < FIFO_SIZE; index++) {
-		ASC0_TBUF = index;
-		if (take_request(&IRQ_CONTROL(ASC0_TB_IRQ)))
+		ASC0_TXB = index;
+		if (take_request(&IRQ_CONTROL(ASC0_TBUF_IRQ)))
 			requests++;
 	}
-	ASC0_TBUF = FIFO_SIZE;
-	bool has_full_request = take_request(&IRQ_CONTROL(ASC0_TB_IRQ));
+	ASC0_TXB = FIFO_SIZE;
+	bool has_full_request = take_request(&IRQ_CONTROL(ASC0_TBUF_IRQ));
 	uint16_t level = get_transmit_level();
 	ASC0_TXFCON |= ASC0_TXFCON_TXFFLU;
-	bool has_flush_request = take_request(&IRQ_CONTROL(ASC0_TB_IRQ));
+	bool has_flush_request = take_request(&IRQ_CONTROL(ASC0_TBUF_IRQ));
 	fifo_stop();
 
 	test_category("Transparent transmit FIFO");
@@ -279,9 +279,9 @@ static void test_block(const struct block_case *block) {
 	while (received < BLOCK_SIZE && stopwatch_elapsed_us(start) < BLOCK_TIMEOUT_US) {
 		bool can_send = has_fifo ? get_transmit_level() < FIFO_SIZE : sent == received;
 		if (sent < BLOCK_SIZE && can_send && sent - received < FIFO_SIZE)
-			ASC0_TBUF = get_block_byte(sent++);
+			ASC0_TXB = get_block_byte(sent++);
 		bool can_read = has_fifo ? get_receive_level() != 0 : take_request(&IRQ_CONTROL(ASC0_RX_IRQ));
-		if (can_read && ASC0_RBUF != get_block_byte(received++))
+		if (can_read && ASC0_RXB != get_block_byte(received++))
 			mismatches++;
 	}
 	uint16_t errors = ASC0_CON & (ASC0_CON_PE | ASC0_CON_FE | ASC0_CON_OE);

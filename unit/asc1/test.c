@@ -25,7 +25,7 @@ __attribute__((interrupt(ASC1_ERR_IRQ))) static void handle_error(void) {
 	error_count++;
 }
 
-__attribute__((interrupt(ASC1_TB_IRQ))) static void handle_buffer(void) {
+__attribute__((interrupt(ASC1_TBUF_IRQ))) static void handle_buffer(void) {
 	buffer_count++;
 }
 
@@ -34,7 +34,7 @@ static void asc1_start(uint16_t control) {
 	ASC1_CON = 0;
 	ASC1_BG = FRAME_RELOAD;
 	ASC1_FDV = 0;
-	(void) ASC1_RBUF;
+	(void) ASC1_RXB;
 	ASC1_CON = control;
 }
 
@@ -43,20 +43,20 @@ static void test_characters(void) {
 	IRQ_CONTROL(ASC1_TX_IRQ) = ITC_IC_IE | (5 << ITC_IC_ILVL_SHIFT);
 	IRQ_CONTROL(ASC1_RX_IRQ) = ITC_IC_IE | (6 << ITC_IC_ILVL_SHIFT);
 	IRQ_CONTROL(ASC1_ERR_IRQ) = ITC_IC_IE | (7 << ITC_IC_ILVL_SHIFT);
-	IRQ_CONTROL(ASC1_TB_IRQ) = ITC_IC_IE | (8 << ITC_IC_ILVL_SHIFT);
+	IRQ_CONTROL(ASC1_TBUF_IRQ) = ITC_IC_IE | (8 << ITC_IC_ILVL_SHIFT);
 	asc1_start(ASYNC_LOOP);
 	CORE_PSW |= CORE_PSW_IEN;
-	ASC1_TBUF = 0xA5;
+	ASC1_TXB = 0xA5;
 	test_delay_us(FRAME_TIMEOUT_US);
-	test_eq_u32("the character is received", 0xA5, ASC1_RBUF);
+	test_eq_u32("the character is received", 0xA5, ASC1_RXB);
 	test_eq_u32("one transmit interrupt", 1, transmit_count);
 	test_eq_u32("one receive interrupt", 1, receive_count);
 	test_eq_u32("one buffer interrupt", 1, buffer_count);
 	test_eq_u32("no error interrupt", 0, error_count);
 
-	ASC1_TBUF = 1;
+	ASC1_TXB = 1;
 	test_delay_us(FRAME_TIMEOUT_US);
-	ASC1_TBUF = 2;
+	ASC1_TXB = 2;
 	test_delay_us(FRAME_TIMEOUT_US);
 	CORE_PSW &= ~CORE_PSW_IEN;
 	test_eq_u32("an unread character sets OE", ASC1_CON_OE, ASC1_CON & ASC1_CON_OE);
@@ -64,7 +64,7 @@ static void test_characters(void) {
 	IRQ_CONTROL(ASC1_TX_IRQ) = 0;
 	IRQ_CONTROL(ASC1_RX_IRQ) = 0;
 	IRQ_CONTROL(ASC1_ERR_IRQ) = 0;
-	IRQ_CONTROL(ASC1_TB_IRQ) = 0;
+	IRQ_CONTROL(ASC1_TBUF_IRQ) = 0;
 }
 
 static void test_fifo(void) {
@@ -73,13 +73,13 @@ static void test_fifo(void) {
 	ASC1_RXFCON = ASC1_RXFCON_RXFEN | (1 << ASC1_RXFCON_RXFITL_SHIFT);
 	ASC1_TXFCON = ASC1_TXFCON_TXFEN | (1 << ASC1_TXFCON_TXFITL_SHIFT);
 	for (uint16_t index = 0; index < FIFO_CHARACTERS; index++)
-		ASC1_TBUF = index;
+		ASC1_TXB = index;
 	uint16_t filled = (ASC1_FSTAT & ASC1_FSTAT_TXFFL) >> ASC1_FSTAT_TXFFL_SHIFT;
 	test_delay_us(FIFO_CHARACTERS * FRAME_TIMEOUT_US);
 	uint16_t received = ASC1_FSTAT & ASC1_FSTAT_RXFFL;
 	uint16_t mismatches = 0;
 	for (uint16_t index = 0; index < FIFO_CHARACTERS; index++) {
-		if (ASC1_RBUF != index)
+		if (ASC1_RXB != index)
 			mismatches++;
 	}
 	ASC1_RXFCON = 0;
@@ -91,20 +91,20 @@ static void test_fifo(void) {
 
 static bool has_received_pulses(uint16_t pulse) {
 	asc1_start(0);
-	ASC1_PWM = pulse;
+	ASC1_PMW = pulse;
 	asc1_start(IRDA_LOOP);
 	IRQ_CONTROL(ASC1_RX_IRQ) = 0;
-	ASC1_TBUF = 0x5A;
+	ASC1_TXB = 0x5A;
 	test_delay_us(FRAME_TIMEOUT_US);
-	return (IRQ_CONTROL(ASC1_RX_IRQ) & ITC_IC_IR) != 0 && ASC1_RBUF == 0x5A;
+	return (IRQ_CONTROL(ASC1_RX_IRQ) & ITC_IC_IR) != 0 && ASC1_RXB == 0x5A;
 }
 
 static void test_irda(void) {
 	test_category("IrDA mode");
-	test_check("pulses of a fixed width", has_received_pulses(ASC1_PWM_IRPW_PW_VALUE | IRDA_PULSE_WIDTH));
-	test_check("a fixed width of 0 makes no pulses", !has_received_pulses(ASC1_PWM_IRPW_PW_VALUE));
-	test_check("pulses of 3/16 of a bit", has_received_pulses(ASC1_PWM_IRPW_BIT_TIME_3_16));
-	ASC1_PWM = 0;
+	test_check("pulses of a fixed width", has_received_pulses(ASC1_PMW_IRPW_PW_VALUE | IRDA_PULSE_WIDTH));
+	test_check("a fixed width of 0 makes no pulses", !has_received_pulses(ASC1_PMW_IRPW_PW_VALUE));
+	test_check("pulses of 3/16 of a bit", has_received_pulses(ASC1_PMW_IRPW_BIT_TIME_3_16));
+	ASC1_PMW = 0;
 }
 
 int main(void) {
@@ -112,7 +112,7 @@ int main(void) {
 	irq_set_handler(ASC1_TX_IRQ, handle_transmit);
 	irq_set_handler(ASC1_RX_IRQ, handle_receive);
 	irq_set_handler(ASC1_ERR_IRQ, handle_error);
-	irq_set_handler(ASC1_TB_IRQ, handle_buffer);
+	irq_set_handler(ASC1_TBUF_IRQ, handle_buffer);
 	test_characters();
 	test_fifo();
 	test_irda();

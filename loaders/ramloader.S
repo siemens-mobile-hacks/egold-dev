@@ -95,7 +95,7 @@ _start:
 	srst
 .Lsend:
 	bclr IRQ_REQUEST_BIT(ASC0_TX_IRQ)
-	mov ASC0_TBUF, r3
+	mov ASC0_TXB, r3
 .Lwait:
 	jnb IRQ_REQUEST_BIT(ASC0_TX_IRQ), .Lwait
 	ret
@@ -110,7 +110,7 @@ _start:
 	mov GPT_T3, r7
 .Lread:
 	bclr IRQ_REQUEST_BIT(ASC0_RX_IRQ)
-	movbz r3, ASC0_RBUF
+	movbz r3, ASC0_RXB
 	ret
 .Lprobe:
 	mov [r0], r4
