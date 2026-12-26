@@ -8,6 +8,7 @@
 #define FRAME_CONTROL (ASC0_CON_M_ASYNC_8BIT | ASC0_CON_REN)
 #define FRAME_RELOAD 27
 #define FRAME_US 345
+#define SYNC_RELOAD 55
 
 struct frame_case {
 	const char *name;
@@ -183,6 +184,103 @@ static void test_disabled(void) {
 	test_check("R=0 stops the transmitter", !has_transmitted);
 }
 
+static void test_transmit_buffer(void) {
+	loopback_start(FRAME_CONTROL | ASC0_CON_OEN, FRAME_RELOAD, 0);
+	uint16_t values[2] = { 0, 0 };
+	stopwatch_t start = stopwatch_get();
+	ASC0_TBUF = 0x31;
+	test_wait_for_flag(&IRQ_CONTROL(ASC0_TB_IRQ), ITC_IC_IR, 1);
+	ASC0_TBUF = 0x32;
+	uint32_t times_us[2];
+	for (uint16_t index = 0; index < ARRAY_SIZE(values); index++) {
+		times_us[index] = wait_for_request_us(&IRQ_CONTROL(ASC0_RX_IRQ), start);
+		IRQ_CONTROL(ASC0_RX_IRQ) = 0;
+		values[index] = ASC0_RBUF;
+	}
+	loopback_stop();
+
+	test_category("Transmit buffer");
+	printf("# received after %lu us and %lu us\n", times_us[0], times_us[1]);
+	test_eq_u32("the first character is not disturbed", 0x31, values[0]);
+	test_eq_u32("the buffered character follows", 0x32, values[1]);
+	test_check("there is no gap between them", is_close(times_us[1] - times_us[0], FRAME_US));
+}
+
+// The second character starts at a known time: right after the first one.
+static void test_rate_change(void) {
+	loopback_start(FRAME_CONTROL, FRAME_RELOAD, 0);
+	ASC0_TBUF = 0xAA;
+	test_wait_for_flag(&IRQ_CONTROL(ASC0_TB_IRQ), ITC_IC_IR, 1);
+	ASC0_TBUF = 0x55;
+	test_wait_for_flag(&IRQ_CONTROL(ASC0_RX_IRQ), ITC_IC_IR, 1);
+	stopwatch_t start = stopwatch_get();
+	IRQ_CONTROL(ASC0_RX_IRQ) = 0;
+	(void) ASC0_RBUF;
+	test_delay_us(FRAME_US / 2);
+	ASC0_BG = 2 * (FRAME_RELOAD + 1) - 1;
+	uint32_t change_us = stopwatch_elapsed_us(start);
+	uint32_t duration_us = wait_for_request_us(&IRQ_CONTROL(ASC0_RX_IRQ), start);
+	uint16_t received = ASC0_RBUF;
+	loopback_stop();
+
+	test_category("Rate change inside a character");
+	uint32_t expected_us = change_us + 2 * (FRAME_US - change_us);
+	printf("# change after %lu us, %lu us in all, expected %lu us\n", change_us, duration_us, expected_us);
+	test_eq_u32("the value is received", 0x55, received);
+	test_check("the rest of the character is 2 times longer", is_close(duration_us, expected_us));
+}
+
+static void test_receiver_enable(void) {
+	loopback_start(FRAME_CONTROL, FRAME_RELOAD, 0);
+	ASC0_TBUF = 0x55;
+	test_delay_us(FRAME_US / 2);
+	ASC0_CON &= ~ASC0_CON_REN;
+	test_delay_us(2 * FRAME_US);
+	bool has_finished = (IRQ_CONTROL(ASC0_RX_IRQ) & ITC_IC_IR) != 0;
+	uint16_t finished_value = ASC0_RBUF;
+	IRQ_CONTROL(ASC0_RX_IRQ) = 0;
+	ASC0_TBUF = 0x66;
+	test_delay_us(2 * FRAME_US);
+	bool has_ignored = !(IRQ_CONTROL(ASC0_RX_IRQ) & ITC_IC_IR);
+	ASC0_CON |= ASC0_CON_REN;
+	uint16_t received = 0;
+	bool has_received = loopback_transfer(0x77, &received);
+	loopback_stop();
+
+	test_category("Receiver enable");
+	test_check("REN=0 inside a character lets it finish", has_finished && finished_value == 0x55);
+	test_check("REN=0 ignores the next character", has_ignored);
+	test_check("REN=1 receives again", has_received && received == 0x77);
+}
+
+static void test_wake_up(void) {
+	loopback_start(ASC0_CON_M_ASYNC_WAKE_UP_8BIT | ASC0_CON_REN, FRAME_RELOAD, 0);
+	uint16_t received = 0;
+	bool has_data = loopback_transfer(0x055, &received);
+	bool has_address = loopback_transfer(0x155, &received);
+	loopback_stop();
+
+	test_category("Wake-up mode");
+	test_check("a character with the bit 9 clear is ignored", !has_data);
+	test_check("a character with the bit 9 set is received", has_address && received == 0x155);
+}
+
+static void test_synchronous(void) {
+	loopback_start(ASC0_CON_M_SYNC_8BIT | ASC0_CON_REN, SYNC_RELOAD, 0);
+	uint16_t received = 0;
+	bool has_received = loopback_transfer(0xA5, &received);
+	bool is_enabled = (ASC0_CON & ASC0_CON_REN) != 0;
+	uint32_t duration_us = loopback_measure_us(CHARACTERS);
+	loopback_stop();
+
+	test_category("Synchronous mode");
+	uint32_t expected_us = characters_to_us(9, 8 * (SYNC_RELOAD + 1));
+	printf("# %u characters: %lu us, expected %lu us\n", CHARACTERS, duration_us, expected_us);
+	test_check("the loop returns the character", has_received && received == 0xA5);
+	test_check("the reception clears REN", !is_enabled);
+	test_check("a character has 8 bits and a pause of one bit", is_close(duration_us, expected_us));
+}
+
 int main(void) {
 	test_start("Serial interface ASC0");
 	irq_set_handler(ASC0_TX_IRQ, handle_transmit);
@@ -195,5 +293,10 @@ int main(void) {
 	test_request_times();
 	test_interrupts();
 	test_disabled();
+	test_transmit_buffer();
+	test_rate_change();
+	test_receiver_enable();
+	test_wake_up();
+	test_synchronous();
 	return test_finish();
 }
