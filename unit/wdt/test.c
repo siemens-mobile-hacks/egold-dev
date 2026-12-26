@@ -1,14 +1,14 @@
 #include "test.h"
-#include "egold.h"
+#include "gpio.h"
 
 int main(void) {
 	test_start("External watchdog");
-	uint16_t level = P4 & WA_DOG;
+	bool level = gpio_get(GPIO_PM_WADOG);
 	unsigned int edges = 0;
 	while (edges < 10 && wdt_get_elapsed_us() < 1500000) {
 		wdt_serve();
-		if ((P4 & WA_DOG) != level) {
-			level ^= WA_DOG;
+		if (gpio_get(GPIO_PM_WADOG) != level) {
+			level = !level;
 			edges++;
 			test_watchdog_reset();
 		}
@@ -21,11 +21,11 @@ int main(void) {
 	while (wdt_get_elapsed_us() - start_us < 500800)
 		;
 	wdt_serve();
-	uint16_t first = P4 & WA_DOG;
+	bool first = gpio_get(GPIO_PM_WADOG);
 	while (wdt_get_elapsed_us() < 500800)
 		;
 	wdt_serve();
-	uint16_t second = P4 & WA_DOG;
+	bool second = gpio_get(GPIO_PM_WADOG);
 
 	test_check("serve before the deadline", first != level);
 	test_eq_u32("two 500.8 ms intervals exceed 1001 ms", first, second);

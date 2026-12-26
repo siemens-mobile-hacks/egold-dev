@@ -26,6 +26,19 @@ implement int main(void), then run ./boot.sh -d DEVICE path/to/name.bin.
 This streams raw UART output until interrupted. Use --loader FILE to override
 build/loaders/ramloader.bin.
 
+## Registers and pins
+
+`egold.h` provides the registers and pins of the selected board.
+The headers in `lib/gen` are generated: change the descriptions in [hwdb](https://github.com/siemens-mobile-hacks/hwdb) and run `tools/gen_headers.pl c166 EGOLD_DEV/lib/gen` there.
+Select another board with `cmake -DBOARD=NAME`, the default is `siemens-c60`.
+
+| Name | Meaning |
+|---|---|
+| `GPT_T3CON` | Register `T3CON` of the module `GPT` |
+| `GPT_T3CON_T3R` | Bit or field mask, multi-bit fields also have `_SHIFT` |
+| `IRQ_CONTROL(ASC0_TX_IRQ)` | Interrupt control register of an interrupt, from `irq.h` |
+| `GPIO_PM_WADOG` | Pin by its board name, for `gpio_get()` and `gpio_toggle()` from `gpio.h` |
+
 ## Unit tests
 
 Register a test with `add_peripheral_test(name sources...)` in

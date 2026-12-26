@@ -1,14 +1,10 @@
-#include <stdint.h>
 #include "sio.h"
-
-#define S0TBUF (*(volatile uint16_t __sfr *) 0xfeb0)
-#define S0TIC (*(volatile uint16_t __sfr *) 0xff6c)
-#define S0TIR (1u << 7)
+#include "irq.h"
 
 void sio_putc(char ch) {
-	S0TIC &= ~S0TIR;
-	S0TBUF = (uint8_t) ch;
-	while (!(S0TIC & S0TIR))
+	IRQ_CONTROL(ASC0_TX_IRQ) &= ~ITC_IC_IR;
+	ASC0_TBUF = (uint8_t) ch;
+	while (!(IRQ_CONTROL(ASC0_TX_IRQ) & ITC_IC_IR))
 		;
 }
 

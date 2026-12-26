@@ -1,24 +1,21 @@
 #pragma once
 
-#define T3_ADDR 0xfe42
-#define T3CON_ADDR 0xff42
-#define T3_RUN_DIV1024 0x47
-#define T3_CLOCK_KHZ 26000
-#define T3_DIVIDER 1024
+#include "bitops.h"
 
-#define P4_BIT_ADDR 0xe4
-#define DP4_BIT_ADDR 0xe5
-#define WA_DOG_PIN 1
-#define WA_DOG_BIT ((P4_BIT_ADDR << 4) | WA_DOG_PIN)
-#define WA_DOG_DIR_BIT ((DP4_BIT_ADDR << 4) | WA_DOG_PIN)
+#define CPU_OSC_FREQ 26000000
 
 #ifdef __ASSEMBLER__
-#define T3_TICKS_PER_SECOND ((T3_CLOCK_KHZ * 1000 + T3_DIVIDER - 1) / T3_DIVIDER)
+#define MMIO16(address) (address)
 #else
 #include <stdint.h>
-
-#define T3 (*(volatile uint16_t __sfr *) T3_ADDR)
-#define T3CON (*(volatile uint16_t __sfr *) T3CON_ADDR)
-#define P4 (*(volatile uint16_t __sfr *) 0xffc8)
-#define WA_DOG (1u << WA_DOG_PIN)
+#define MMIO16(address) (*(volatile uint16_t __sfr *) (address))
 #endif
+
+// The line number stays a plain token: irq.h builds the names of the control registers from it.
+#define IRQ_ITC(line) line
+
+// Bit address of a bit in the bit-addressable part of the SFR (FF00-FFDE) or ESFR (F100-F1DE) area.
+#define SFR_BIT(address, bit) (((0x80 | (((address) >> 1) & 0x7F)) << 4) | (bit))
+
+#include "gen/board.h"
+#include "gen/cpu.h"

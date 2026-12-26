@@ -6,6 +6,16 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 add_subdirectory(third_party/printf)
+
+set(BOARD siemens-c60 CACHE STRING "Board name")
+string(REPLACE - _ board_name ${BOARD})
+if(NOT EXISTS ${CMAKE_SOURCE_DIR}/lib/gen/board_${board_name}.h)
+	message(FATAL_ERROR "Unknown board: ${BOARD}")
+endif()
+string(TOUPPER ${board_name} board_macro)
+add_compile_definitions(BOARD_${board_macro})
+include_directories(lib)
+
 add_subdirectory(lib)
 add_subdirectory(loaders)
 add_subdirectory(unit)
