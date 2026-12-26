@@ -4,13 +4,7 @@
 #include "sio.h"
 
 #define TEST_TIMEOUT_MS 3000
-
-enum trap_number {
-	TRAP_NMI = 2,
-	TRAP_STACK_OVERFLOW = 4,
-	TRAP_STACK_UNDERFLOW = 6,
-	TRAP_CLASS_B = 10,
-};
+#define SETTLE_NOPS 8
 
 static struct test_state {
 	unsigned int assertions;
@@ -42,7 +36,7 @@ __attribute__((interrupt(TRAP_CLASS_B))) static void handle_class_b(void) {
 	report_unexpected_trap("class B");
 }
 
-static void test_install_trap_handlers(void) {
+void test_install_trap_handlers(void) {
 	irq_set_handler(TRAP_NMI, handle_nmi);
 	irq_set_handler(TRAP_STACK_OVERFLOW, handle_stack_overflow);
 	irq_set_handler(TRAP_STACK_UNDERFLOW, handle_stack_underflow);
@@ -133,6 +127,11 @@ bool test_wait_for_flag(const volatile uint16_t __sfr *reg, uint16_t flag, uint1
 	while (!(*reg & flag) && stopwatch_elapsed_us(start) < timeout_us)
 		wdt_serve();
 	return (*reg & flag) != 0;
+}
+
+void test_settle(void) {
+	for (uint16_t index = 0; index < SETTLE_NOPS; index++)
+		__asm__ volatile("nop");
 }
 
 void test_delay_us(uint32_t us) {

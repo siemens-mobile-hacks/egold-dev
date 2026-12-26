@@ -16,6 +16,10 @@ bool test_check_invariant(const char *name, bool condition);
 bool test_eq_u32(const char *name, uint32_t expected, uint32_t actual);
 bool test_eq_memory(const char *name, const void *expected, const volatile void *actual, size_t size);
 void test_watchdog_reset(void);
+// The handlers fail the test. A test that replaces them installs them again.
+void test_install_trap_handlers(void);
+// Lets a raised request reach the core.
+void test_settle(void);
 // Both serve the external watchdog and wait at most STOPWATCH_MAX_MS.
 bool test_wait_for_flag(const volatile uint16_t __sfr *reg, uint16_t flag, uint16_t timeout_ms);
 void test_delay_us(uint32_t us);

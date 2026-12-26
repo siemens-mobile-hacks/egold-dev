@@ -9,6 +9,13 @@
 #define IRQ_REQUEST_BIT(irq) SFR_BIT(IRQ_CONTROL(irq), 7)
 
 #ifndef __ASSEMBLER__
+enum trap_number {
+	TRAP_NMI = 2,
+	TRAP_STACK_OVERFLOW = 4,
+	TRAP_STACK_UNDERFLOW = 6,
+	TRAP_CLASS_B = 10,
+};
+
 typedef void (*irq_handler_t)(void);
 
 // The handler is a function with the attribute interrupt(irq). The number is also the trap number.
