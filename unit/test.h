@@ -10,10 +10,13 @@ void test_prepare(void);
 void test_start(const char *name);
 void test_category(const char *name);
 int test_finish(void);
-// Keeps the counters in the RAM and tells the host to upload the test again after the reset.
-void test_expect_reset(void);
-// True in the second run, after the reset.
-bool test_is_after_reset(void);
+// The last check of a test: the host passes it unless the test reports a failure within a second.
+void test_expect_reset(const char *name);
+// Keeps the counters in the RAM and tells the host to upload the test again. Works only with a reset by the internal
+// watchdog before EINIT, any other reset turns the phone off.
+void test_expect_restart(void);
+// True in the second run, after the restart.
+bool test_is_after_restart(void);
 void test_skip(const char *name, const char *reason);
 bool test_check(const char *name, bool condition);
 bool test_check_invariant(const char *name, bool condition);

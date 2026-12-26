@@ -1,17 +1,19 @@
 #include "test.h"
+#include "gpio.h"
 #include "irq.h"
 #include "printf.h"
 #include "sio.h"
 
 #define TEST_TIMEOUT_MS 3000
 #define SETTLE_NOPS 8
+#define LOW_PIN_PAUSE_US 150000
 #define SAVED_STATE_MAGIC 0x52535430UL
 
 static struct test_state {
 	unsigned int assertions;
 	unsigned int failures;
 	volatile bool prepared;
-	bool is_after_reset;
+	bool is_after_restart;
 } state;
 
 struct saved_state {
@@ -72,9 +74,9 @@ void test_prepare(void) {
 
 void test_start(const char *name) {
 	test_prepare();
-	state.is_after_reset = SAVED_STATE->magic == SAVED_STATE_MAGIC;
-	state.assertions = state.is_after_reset ? SAVED_STATE->assertions : 0;
-	state.failures = state.is_after_reset ? SAVED_STATE->failures : 0;
+	state.is_after_restart = SAVED_STATE->magic == SAVED_STATE_MAGIC && (WDT_WDTCON & WDT_WDTCON_WDTR) != 0;
+	state.assertions = state.is_after_restart ? SAVED_STATE->assertions : 0;
+	state.failures = state.is_after_restart ? SAVED_STATE->failures : 0;
 	SAVED_STATE->magic = 0;
 	test_watchdog_reset();
 	printf("# %s\n", name);
@@ -128,15 +130,34 @@ bool test_eq_memory(const char *name, const void *expected, const volatile void 
 	return test_check(name, true);
 }
 
-void test_expect_reset(void) {
+static void wait_for_watchdog_pin(bool level) {
+	while (gpio_get(GPIO_PM_WADOG) != level) {
+		wdt_serve();
+		__asm__ volatile("srvwdt");
+	}
+}
+
+void test_expect_reset(const char *name) {
+	printf("# HOST-CMD: EXPECT_RESET %u %u %s\n", state.assertions + 1, state.failures, name);
+}
+
+// The reset drives WADOG low and the loader drives it high. If the pin was high, these edges are too close for the
+// external watchdog and it turns the phone off. After a falling edge the pin stays low for the service interval.
+// The pause and the reset together take longer than the 400 ms that the watchdog needs between two edges.
+void test_expect_restart(void) {
+	wait_for_watchdog_pin(true);
+	wait_for_watchdog_pin(false);
+	stopwatch_t start = stopwatch_get();
+	while (stopwatch_elapsed_us(start) < LOW_PIN_PAUSE_US)
+		__asm__ volatile("srvwdt");
 	SAVED_STATE->assertions = state.assertions;
 	SAVED_STATE->failures = state.failures;
 	SAVED_STATE->magic = SAVED_STATE_MAGIC;
-	printf("# HOST-CMD: EXPECT_RESET\n");
+	printf("# HOST-CMD: RESTART\n");
 }
 
-bool test_is_after_reset(void) {
-	return state.is_after_reset;
+bool test_is_after_restart(void) {
+	return state.is_after_restart;
 }
 
 int test_finish(void) {

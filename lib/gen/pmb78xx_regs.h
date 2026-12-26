@@ -12,7 +12,7 @@
 
 
 // ASC0
-// Asynchronous/synchronous serial interface 0 with FIFOs, autobaud detection and flow control
+// Asynchronous/synchronous serial interface with FIFOs, autobaud detection and flow control
 /* Transmit buffer */
 #define	ASC0_TBUF					MMIO16(0xF03E)
 #define	ASC0_TBUF_TD_VALUE			GENMASK(8, 0)	 // Transmit data

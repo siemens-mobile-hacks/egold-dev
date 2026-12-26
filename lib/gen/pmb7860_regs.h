@@ -12,7 +12,7 @@
 
 
 // ASC0
-// Asynchronous/synchronous serial interface 0 with FIFOs, autobaud detection and flow control
+// Asynchronous/synchronous serial interface with FIFOs, autobaud detection and flow control
 /* Module identification */
 #define	ASC0_ID							MMIO16(0xF036)
 #define	ASC0_ID_REV						GENMASK(4, 0)	 // Module revision
@@ -1955,7 +1955,7 @@
 
 /* External interrupt sources */
 #define	SCU_EXISEL						MMIO16(0xF1DA)
-#define	SCU_EXISEL_EXI0SS				GENMASK(1, 0)	 // Source of the interrupt 0, B is the RxD0 of ASC0
+#define	SCU_EXISEL_EXI0SS				GENMASK(1, 0)	 // Source of the interrupt 0, B is the receiver of ASC0
 #define	SCU_EXISEL_EXI0SS_SHIFT			0
 #define	SCU_EXISEL_EXI0SS_A				0x0
 #define	SCU_EXISEL_EXI0SS_B				0x1

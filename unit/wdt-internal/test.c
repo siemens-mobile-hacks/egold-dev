@@ -129,7 +129,7 @@ static void test_reset(void) {
 		*REGISTER_CASES[index].address = REGISTER_CASES[index].value;
 	*internal_ram = MEMORY_PATTERN;
 	*on_chip_sram = MEMORY_PATTERN;
-	test_expect_reset();
+	test_expect_restart();
 	test_delay_us(1000);
 	WDT_WDTCON = WDT_WDTCON_WDTIN;
 	service();
@@ -153,7 +153,7 @@ int main(void) {
 		register_values[index] = *REGISTER_CASES[index].address;
 	test_start("Internal watchdog");
 	printf("# WDTCON=%04X WDT=%04X\n", control, counter);
-	if (!test_is_after_reset()) {
+	if (!test_is_after_restart()) {
 		test_check("the watchdog runs after the boot ROM", counter != 0);
 		service();
 		test_prescalers();

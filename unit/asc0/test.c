@@ -9,6 +9,7 @@
 #define FRAME_RELOAD 27
 #define FRAME_US 345
 #define SYNC_RELOAD 55
+#define IRDA_PULSE_WIDTH 42
 
 struct frame_case {
 	const char *name;
@@ -281,6 +282,24 @@ static void test_synchronous(void) {
 	test_check("a character has 8 bits and a pause of one bit", is_close(duration_us, expected_us));
 }
 
+static void test_irda(void) {
+	uint16_t received[3] = { 0xFFFF, 0xFFFF, 0xFFFF };
+	loopback_start(ASC0_CON_M_ASYNC_IRDA_8BIT | ASC0_CON_REN | ASC0_CON_FEN, FRAME_RELOAD, 0);
+	ASC0_PWM = ASC0_PWM_IRPW_BIT_TIME_3_16;
+	loopback_transfer(0xA5, &received[0]);
+	ASC0_PWM = ASC0_PWM_IRPW_PW_VALUE | IRDA_PULSE_WIDTH;
+	loopback_transfer(0x5A, &received[1]);
+	ASC0_PWM = ASC0_PWM_IRPW_PW_VALUE;
+	bool has_received = loopback_transfer(0x55, &received[2]);
+	ASC0_PWM = 0;
+	loopback_stop();
+
+	test_category("IrDA mode");
+	test_eq_u32("the value with pulses of 3/16 of a bit", 0xA5, received[0]);
+	test_eq_u32("the value with pulses of a fixed width", 0x5A, received[1]);
+	test_check("a fixed width of 0 makes no pulses", !has_received);
+}
+
 int main(void) {
 	test_start("Serial interface ASC0");
 	irq_set_handler(ASC0_TX_IRQ, handle_transmit);
@@ -298,5 +317,6 @@ int main(void) {
 	test_receiver_enable();
 	test_wake_up();
 	test_synchronous();
+	test_irda();
 	return test_finish();
 }

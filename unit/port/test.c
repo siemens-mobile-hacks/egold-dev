@@ -55,6 +55,21 @@ static bool read_with_low_latch(bool is_output) {
 	return is_high;
 }
 
+// The pins of P3 are inputs after the start. As outputs they only get the levels that they already have.
+static void test_p3(void) {
+	test_category("P3");
+	uint16_t pins = PORT_P3;
+	PORT_P3 = ~pins;
+	uint16_t inputs = PORT_P3;
+	PORT_P3 = pins;
+	uint16_t saved_direction = PORT_DP3;
+	PORT_DP3 = 0xFFFF;
+	uint16_t outputs = PORT_P3;
+	PORT_DP3 = saved_direction;
+	test_eq_u32("the latch does not change the level of an input", pins, inputs);
+	test_eq_u32("an output has the level of the latch", pins, outputs);
+}
+
 int main(void) {
 	test_start("Ports");
 	test_category("Output");
@@ -76,5 +91,6 @@ int main(void) {
 	test_check("the idle TX pin is high", is_idle_high);
 	test_check("the port reads the level that the ASC0 drives",
 		test_in_range(low_us, LOW_BITS * BIT_US * 85 / 100, LOW_BITS * BIT_US * 115 / 100));
+	test_p3();
 	return test_finish();
 }

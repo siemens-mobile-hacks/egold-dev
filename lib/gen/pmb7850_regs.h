@@ -9,21 +9,82 @@
 
 
 // IRQ numbers
-#define	GPT_T2_IRQ		IRQ_ITC(34)
-#define	GPT_T3_IRQ		IRQ_ITC(35)
-#define	GPT_T4_IRQ		IRQ_ITC(36)
-#define	GPT_T5_IRQ		IRQ_ITC(37)
-#define	GPT_T6_IRQ		IRQ_ITC(38)
-#define	GPT_CAPREL_IRQ	IRQ_ITC(39)
-#define	ASC0_TX_IRQ		IRQ_ITC(42)
-#define	ASC0_RX_IRQ		IRQ_ITC(43)
-#define	ASC0_ERR_IRQ	IRQ_ITC(44)
-#define	ASC0_TB_IRQ		IRQ_ITC(71)
-#define	PEC_EOP_IRQ		IRQ_ITC(76)
+#define	SCU_FEX0_IRQ		IRQ_ITC(24)
+#define	GPT_T2_IRQ			IRQ_ITC(34)
+#define	GPT_T3_IRQ			IRQ_ITC(35)
+#define	GPT_T4_IRQ			IRQ_ITC(36)
+#define	GPT_T5_IRQ			IRQ_ITC(37)
+#define	GPT_T6_IRQ			IRQ_ITC(38)
+#define	GPT_CAPREL_IRQ		IRQ_ITC(39)
+#define	ASC0_TX_IRQ			IRQ_ITC(42)
+#define	ASC0_RX_IRQ			IRQ_ITC(43)
+#define	ASC0_ERR_IRQ		IRQ_ITC(44)
+#define	ASC1_TX_IRQ			IRQ_ITC(56)
+#define	ASC1_RX_IRQ			IRQ_ITC(57)
+#define	ASC1_ERR_IRQ		IRQ_ITC(58)
+#define	ASC1_TB_IRQ			IRQ_ITC(59)
+#define	ASC0_TB_IRQ			IRQ_ITC(71)
+#define	ASC0_ABSTART_IRQ	IRQ_ITC(72)
+#define	PEC_EOP_IRQ			IRQ_ITC(76)
+#define	ASC0_ABDET_IRQ		IRQ_ITC(82)
 
 
 // ASC0
-// Asynchronous/synchronous serial interface 0 with FIFOs, autobaud detection and flow control
+// Asynchronous/synchronous serial interface with FIFOs, autobaud detection and flow control
+/* Autobaud status */
+#define	ASC0_ABSTAT						MMIO16(0xF0B8)
+#define	ASC0_ABSTAT_FCSDET				BIT(0)			 // First character is a small letter
+#define	ASC0_ABSTAT_FCCDET				BIT(1)			 // First character is a capital letter
+#define	ASC0_ABSTAT_SCSDET				BIT(2)			 // Second character is a small letter
+#define	ASC0_ABSTAT_SCCDET				BIT(3)			 // Second character is a capital letter
+#define	ASC0_ABSTAT_DETWAIT				BIT(4)			 // Autobaud detection waits for the first character
+
+/* FIFO status */
+#define	ASC0_FSTAT						MMIO16(0xF0BA)
+#define	ASC0_FSTAT_RXFFL				GENMASK(5, 0)	 // Receive FIFO filling level
+#define	ASC0_FSTAT_RXFFL_SHIFT			0
+#define	ASC0_FSTAT_TXFFL				GENMASK(13, 8)	 // Transmit FIFO filling level
+#define	ASC0_FSTAT_TXFFL_SHIFT			8
+
+/* Transmit FIFO control */
+#define	ASC0_TXFCON						MMIO16(0xF0C4)
+#define	ASC0_TXFCON_TXFEN				BIT(0)			 // FIFO enable
+#define	ASC0_TXFCON_TXFFLU				BIT(1)			 // FIFO flush
+#define	ASC0_TXFCON_TXTMEN				BIT(2)			 // Transparent mode enable
+#define	ASC0_TXFCON_TXFITL				GENMASK(13, 8)	 // Interrupt trigger level
+#define	ASC0_TXFCON_TXFITL_SHIFT		8
+
+/* Receive FIFO control */
+#define	ASC0_RXFCON						MMIO16(0xF0C6)
+#define	ASC0_RXFCON_RXFEN				BIT(0)			 // FIFO enable
+#define	ASC0_RXFCON_RXFFLU				BIT(1)			 // FIFO flush
+#define	ASC0_RXFCON_RXTMEN				BIT(2)			 // Transparent mode enable
+#define	ASC0_RXFCON_RXFITL				GENMASK(13, 8)	 // Interrupt trigger level
+#define	ASC0_RXFCON_RXFITL_SHIFT		8
+
+/* Autobaud control */
+#define	ASC0_ABCON						MMIO16(0xF1B8)
+#define	ASC0_ABCON_ABEN					BIT(0)			 // Autobaud detection enable
+#define	ASC0_ABCON_AUREN				BIT(1)			 // Automatic control of the receiver enable
+#define	ASC0_ABCON_ABSTEN				BIT(2)			 // Start of autobaud detection interrupt enable
+#define	ASC0_ABCON_ABDETEN				BIT(3)			 // Autobaud detected interrupt enable
+#define	ASC0_ABCON_FCDETEN				BIT(4)			 // Autobaud detected interrupt already after the first character
+#define	ASC0_ABCON_ABEM					GENMASK(9, 8)	 // Echo mode
+#define	ASC0_ABCON_ABEM_SHIFT			8
+#define	ASC0_ABCON_ABEM_OFF				0x0
+#define	ASC0_ABCON_ABEM_DETECTION		0x100
+#define	ASC0_ABCON_ABEM_ALWAYS			0x200
+#define	ASC0_ABCON_TXINV				BIT(10)			 // Transmitter inversion
+#define	ASC0_ABCON_RXINV				BIT(11)			 // Receiver inversion
+
+/* IrDA pulse mode and width */
+#define	ASC0_PWM						MMIO16(0xFEAA)
+#define	ASC0_PWM_PW_VALUE				GENMASK(7, 0)	 // Pulse width
+#define	ASC0_PWM_PW_VALUE_SHIFT			0
+#define	ASC0_PWM_IRPW					BIT(8)			 // Pulse width selection
+#define	ASC0_PWM_IRPW_BIT_TIME_3_16		0x0
+#define	ASC0_PWM_IRPW_PW_VALUE			0x100
+
 /* Transmit buffer */
 #define	ASC0_TBUF						MMIO16(0xFEB0)
 #define	ASC0_TBUF_TD_VALUE				GENMASK(8, 0)	 // Transmit data
@@ -84,13 +145,95 @@
 
 
 // ASC1
-// Asynchronous/synchronous serial interface 1 with FIFOs
+// Asynchronous/synchronous serial interface with FIFOs, autobaud detection and flow control
+/* Transmit FIFO control */
+#define	ASC1_TXFCON						MMIO16(0xF0A4)
+#define	ASC1_TXFCON_TXFEN				BIT(0)			 // FIFO enable
+#define	ASC1_TXFCON_TXFFLU				BIT(1)			 // FIFO flush
+#define	ASC1_TXFCON_TXTMEN				BIT(2)			 // Transparent mode enable
+#define	ASC1_TXFCON_TXFITL				GENMASK(13, 8)	 // Interrupt trigger level
+#define	ASC1_TXFCON_TXFITL_SHIFT		8
+
+/* Receive FIFO control */
+#define	ASC1_RXFCON						MMIO16(0xF0A6)
+#define	ASC1_RXFCON_RXFEN				BIT(0)			 // FIFO enable
+#define	ASC1_RXFCON_RXFFLU				BIT(1)			 // FIFO flush
+#define	ASC1_RXFCON_RXTMEN				BIT(2)			 // Transparent mode enable
+#define	ASC1_RXFCON_RXFITL				GENMASK(13, 8)	 // Interrupt trigger level
+#define	ASC1_RXFCON_RXFITL_SHIFT		8
+
+/* FIFO status */
+#define	ASC1_FSTAT						MMIO16(0xF0BE)
+#define	ASC1_FSTAT_RXFFL				GENMASK(5, 0)	 // Receive FIFO filling level
+#define	ASC1_FSTAT_RXFFL_SHIFT			0
+#define	ASC1_FSTAT_TXFFL				GENMASK(13, 8)	 // Transmit FIFO filling level
+#define	ASC1_FSTAT_TXFFL_SHIFT			8
+
+/* Transmit buffer */
+#define	ASC1_TBUF						MMIO16(0xFE70)
+#define	ASC1_TBUF_TD_VALUE				GENMASK(8, 0)	 // Transmit data
+#define	ASC1_TBUF_TD_VALUE_SHIFT		0
+
+/* Receive buffer */
+#define	ASC1_RBUF						MMIO16(0xFE72)
+#define	ASC1_RBUF_RD_VALUE				GENMASK(8, 0)	 // Receive data
+#define	ASC1_RBUF_RD_VALUE_SHIFT		0
+
+/* Baud rate timer reload */
+#define	ASC1_BG							MMIO16(0xFE74)
+#define	ASC1_BG_BR_VALUE				GENMASK(12, 0)	 // Reload value
+#define	ASC1_BG_BR_VALUE_SHIFT			0
+
+/* Fractional divider */
+#define	ASC1_FDV						MMIO16(0xFE76)
+#define	ASC1_FDV_FD_VALUE				GENMASK(8, 0)	 // Divider value
+#define	ASC1_FDV_FD_VALUE_SHIFT			0
+
+/* IrDA pulse mode and width */
+#define	ASC1_PWM						MMIO16(0xFEAC)
+#define	ASC1_PWM_PW_VALUE				GENMASK(7, 0)	 // Pulse width
+#define	ASC1_PWM_PW_VALUE_SHIFT			0
+#define	ASC1_PWM_IRPW					BIT(8)			 // Pulse width selection
+#define	ASC1_PWM_IRPW_BIT_TIME_3_16		0x0
+#define	ASC1_PWM_IRPW_PW_VALUE			0x100
+
+/* Control */
+#define	ASC1_CON						MMIO16(0xFFB8)
+#define	ASC1_CON_M						GENMASK(2, 0)	 // Mode
+#define	ASC1_CON_M_SHIFT				0
+#define	ASC1_CON_M_SYNC_8BIT			0x0
+#define	ASC1_CON_M_ASYNC_8BIT			0x1
+#define	ASC1_CON_M_ASYNC_IRDA_8BIT		0x2
+#define	ASC1_CON_M_ASYNC_PARITY_7BIT	0x3
+#define	ASC1_CON_M_ASYNC_9BIT			0x4
+#define	ASC1_CON_M_ASYNC_WAKE_UP_8BIT	0x5
+#define	ASC1_CON_M_ASYNC_PARITY_8BIT	0x7
+#define	ASC1_CON_STP					BIT(3)			 // Number of stop bits
+#define	ASC1_CON_STP_ONE				0x0
+#define	ASC1_CON_STP_TWO				0x8
+#define	ASC1_CON_REN					BIT(4)			 // Receiver enable
+#define	ASC1_CON_PEN					BIT(5)			 // Parity check enable, inverts the received data in the IrDA mode
+#define	ASC1_CON_FEN					BIT(6)			 // Framing check enable
+#define	ASC1_CON_OEN					BIT(7)			 // Overrun check enable
+#define	ASC1_CON_PE						BIT(8)			 // Parity error flag
+#define	ASC1_CON_FE						BIT(9)			 // Framing error flag
+#define	ASC1_CON_OE						BIT(10)			 // Overrun error flag
+#define	ASC1_CON_FDE					BIT(11)			 // Fractional divider enable
+#define	ASC1_CON_ODD					BIT(12)			 // Odd parity
+#define	ASC1_CON_BRS					BIT(13)			 // Prescaler selection
+#define	ASC1_CON_BRS_DIV2				0x0
+#define	ASC1_CON_BRS_DIV3				0x2000
+#define	ASC1_CON_LB						BIT(14)			 // Loop-back mode
+#define	ASC1_CON_CON_R					BIT(15)			 // Baud rate generator run
+
 /* Module identification */
-#define	ASC1_ID					MMIO16(0xFFF4)
-#define	ASC1_ID_REV				GENMASK(7, 0)	 // Module revision
-#define	ASC1_ID_REV_SHIFT		0
-#define	ASC1_ID_NUMBER			GENMASK(15, 8)	 // Module number
-#define	ASC1_ID_NUMBER_SHIFT	8
+#define	ASC1_ID							MMIO16(0xFFF4)
+#define	ASC1_ID_REV						GENMASK(4, 0)	 // Module revision
+#define	ASC1_ID_REV_SHIFT				0
+#define	ASC1_ID_CFG						GENMASK(7, 5)	 // Module configuration
+#define	ASC1_ID_CFG_SHIFT				5
+#define	ASC1_ID_NUMBER					GENMASK(15, 8)	 // Module number
+#define	ASC1_ID_NUMBER_SHIFT			8
 
 
 // CAPCOM1
@@ -469,6 +612,22 @@
 // ITC
 // C166 interrupt controller
 /* Interrupt control of one source */
+#define	ITC_IC80			MMIO16(0xF140)
+#define	ITC_IC81			MMIO16(0xF142)
+#define	ITC_IC82			MMIO16(0xF144)
+#define	ITC_IC83			MMIO16(0xF146)
+#define	ITC_IC84			MMIO16(0xF148)
+#define	ITC_IC85			MMIO16(0xF14A)
+#define	ITC_IC86			MMIO16(0xF14C)
+#define	ITC_IC87			MMIO16(0xF14E)
+#define	ITC_IC88			MMIO16(0xF150)
+#define	ITC_IC89			MMIO16(0xF152)
+#define	ITC_IC90			MMIO16(0xF154)
+#define	ITC_IC91			MMIO16(0xF156)
+#define	ITC_IC92			MMIO16(0xF158)
+#define	ITC_IC93			MMIO16(0xF15A)
+#define	ITC_IC94			MMIO16(0xF15C)
+#define	ITC_IC95			MMIO16(0xF15E)
 #define	ITC_IC48			MMIO16(0xF160)
 #define	ITC_IC49			MMIO16(0xF162)
 #define	ITC_IC50			MMIO16(0xF164)
@@ -900,6 +1059,57 @@
 #define	SCU_EXICON_EXI7ES_RISING_EDGE	0x4000
 #define	SCU_EXICON_EXI7ES_FALLING_EDGE	0x8000
 #define	SCU_EXICON_EXI7ES_BOTH_EDGES	0xC000
+
+/* External interrupt sources */
+#define	SCU_EXISEL						MMIO16(0xF1DA)
+#define	SCU_EXISEL_EXI0SS				GENMASK(1, 0)	 // Source of the interrupt 0, B is the receiver of ASC0
+#define	SCU_EXISEL_EXI0SS_SHIFT			0
+#define	SCU_EXISEL_EXI0SS_A				0x0
+#define	SCU_EXISEL_EXI0SS_B				0x1
+#define	SCU_EXISEL_EXI0SS_A_OR_B		0x2
+#define	SCU_EXISEL_EXI0SS_A_AND_B		0x3
+#define	SCU_EXISEL_EXI1SS				GENMASK(3, 2)	 // Source of the interrupt 1, B is the SIM presence
+#define	SCU_EXISEL_EXI1SS_SHIFT			2
+#define	SCU_EXISEL_EXI1SS_A				0x0
+#define	SCU_EXISEL_EXI1SS_B				0x4
+#define	SCU_EXISEL_EXI1SS_A_OR_B		0x8
+#define	SCU_EXISEL_EXI1SS_A_AND_B		0xC
+#define	SCU_EXISEL_EXI2SS				GENMASK(5, 4)	 // Source of the interrupt 2, B is the keypad interrupt
+#define	SCU_EXISEL_EXI2SS_SHIFT			4
+#define	SCU_EXISEL_EXI2SS_A				0x0
+#define	SCU_EXISEL_EXI2SS_B				0x10
+#define	SCU_EXISEL_EXI2SS_A_OR_B		0x20
+#define	SCU_EXISEL_EXI2SS_A_AND_B		0x30
+#define	SCU_EXISEL_EXI3SS				GENMASK(7, 6)	 // Source of the interrupt 3, B is the RTC interrupt
+#define	SCU_EXISEL_EXI3SS_SHIFT			6
+#define	SCU_EXISEL_EXI3SS_A				0x0
+#define	SCU_EXISEL_EXI3SS_B				0x40
+#define	SCU_EXISEL_EXI3SS_A_OR_B		0x80
+#define	SCU_EXISEL_EXI3SS_A_AND_B		0xC0
+#define	SCU_EXISEL_EXI4SS				GENMASK(9, 8)	 // Source of the interrupt 4, B is the pin EX4BIN
+#define	SCU_EXISEL_EXI4SS_SHIFT			8
+#define	SCU_EXISEL_EXI4SS_A				0x0
+#define	SCU_EXISEL_EXI4SS_B				0x100
+#define	SCU_EXISEL_EXI4SS_A_OR_B		0x200
+#define	SCU_EXISEL_EXI4SS_A_AND_B		0x300
+#define	SCU_EXISEL_EXI5SS				GENMASK(11, 10)	 // Source of the interrupt 5, B is the pin EX5BIN
+#define	SCU_EXISEL_EXI5SS_SHIFT			10
+#define	SCU_EXISEL_EXI5SS_A				0x0
+#define	SCU_EXISEL_EXI5SS_B				0x400
+#define	SCU_EXISEL_EXI5SS_A_OR_B		0x800
+#define	SCU_EXISEL_EXI5SS_A_AND_B		0xC00
+#define	SCU_EXISEL_EXI6SS				GENMASK(13, 12)	 // Source of the interrupt 6, B is the INT_GP2 of the TPU
+#define	SCU_EXISEL_EXI6SS_SHIFT			12
+#define	SCU_EXISEL_EXI6SS_A				0x0
+#define	SCU_EXISEL_EXI6SS_B				0x1000
+#define	SCU_EXISEL_EXI6SS_A_OR_B		0x2000
+#define	SCU_EXISEL_EXI6SS_A_AND_B		0x3000
+#define	SCU_EXISEL_EXI7SS				GENMASK(15, 14)	 // Source of the interrupt 7, B is the T3 interrupt of the GPT
+#define	SCU_EXISEL_EXI7SS_SHIFT			14
+#define	SCU_EXISEL_EXI7SS_A				0x0
+#define	SCU_EXISEL_EXI7SS_B				0x4000
+#define	SCU_EXISEL_EXI7SS_A_OR_B		0x8000
+#define	SCU_EXISEL_EXI7SS_A_AND_B		0xC000
 
 /* System control 1 */
 #define	SCU_SYSCON1						MMIO16(0xF1DC)

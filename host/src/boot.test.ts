@@ -99,17 +99,29 @@ test("release ignition on serial failure", async () => {
 	assert.deepEqual(port.signals.at(-1), { dtr: false });
 });
 
-test("upload once more after EXPECT_RESET and continue the numbering", async () => {
-	const first = "TAP version 13\nok 1 - before\n# HOST-CMD: EXPECT_RESET\n";
+test("upload once more after RESTART and continue the numbering", async () => {
+	const first = "TAP version 13\nok 1 - before\n# HOST-CMD: RESTART\n";
 	const second = "TAP version 13\nok 2 - after\n1..2\n# result: PASS (0 failed)\n";
 	let restarts = 0;
 	const restart = async () => {
 		restarts++;
 	};
-	assert.equal(await readTest(serial(...Buffer.from(first + second), 0), () => {}, restart), 0);
+	assert.equal(await readTest(serial(...Buffer.from(first + second), 0), () => {}, { restart }), 0);
 	assert.equal(restarts, 1);
-	await assert.rejects(readTest(serial(...Buffer.from(first + first)), () => {}, restart), /lost its state/);
+	await assert.rejects(readTest(serial(...Buffer.from(first + first)), () => {}, { restart }), /lost its state/);
 	assert.equal(restarts, 2);
+});
+
+test("pass an expected reset only when the test does not continue", async () => {
+	const start = "TAP version 13\nok 1 - before\n";
+	const lines: string[] = [];
+	const collect = (line: Buffer) => lines.push(line.toString());
+	assert.equal(await readTest(serial(...Buffer.from(start + "# HOST-CMD: EXPECT_RESET 2 0 reset works\n"), 0), collect), 0);
+	assert.equal(lines.at(-1), "ok 2 - reset works\n1..2\n# result: PASS (0 failed)\n");
+	const continued = "# HOST-CMD: EXPECT_RESET 2 0 reset works\nnot ok 2 - the code continues\n";
+	assert.equal(await readTest(serial(...Buffer.from(start + continued)), collect), 1);
+	assert.match(lines.at(-1) ?? "", /not ok 2/);
+	assert.equal(await readTest(serial(...Buffer.from(start + "# HOST-CMD: EXPECT_RESET 2 1 reset works\n")), collect), 1);
 });
 
 test("execute host commands in order and reject unknown ones", async () => {
@@ -122,6 +134,31 @@ test("execute host commands in order and reject unknown ones", async () => {
 	await assert.rejects(readTest(serial(...Buffer.from("# HOST-CMD: JUMP\n")), () => {}), /Unknown HOST-CMD JUMP/);
 	await assert.rejects(readTest(serial(...Buffer.from("# HOST-CMD: WAIT x\n")), () => {}), /positive number/);
 	await assert.rejects(readTest(serial(...Buffer.from("# HOST-CMD: SEND 0z\n")), () => {}), /hexadecimal bytes/);
+	await assert.rejects(readTest(serial(...Buffer.from("# HOST-CMD: SEND 41 42\n")), () => {}), /hexadecimal bytes/);
+});
+
+test("change the line settings on the port that sends the next bytes", async () => {
+	const command = "# HOST-CMD: FORMAT 8E1; BAUDRATE 9600; SEND 6174; EXPECT 6174; BAUDRATE 115200; FORMAT 8N1\n";
+	const console = serial(...Buffer.from(command), -1);
+	const line = serial(0, -1, -1, 0x61, 0x74, -1, -1, ...Buffer.from("ok 1 - echo\n1..1\n# result: PASS (0 failed)\n"), 0);
+	const settings: unknown[] = [];
+	const configureLine = async (value: unknown) => {
+		settings.push(value);
+		return line;
+	};
+	assert.equal(await readTest(console, () => {}, { configureLine }), 0);
+	assert.deepEqual(console.packets, []);
+	assert.deepEqual(line.packets, ["6174"]);
+	assert.deepEqual(settings, [
+		{ baudRate: 115200, parity: "even" },
+		{ baudRate: 9600, parity: "even" },
+		{ baudRate: 115200, parity: "even" },
+		{ baudRate: 115200, parity: "none" },
+	]);
+	const wrongEcho = serial(...Buffer.from("# HOST-CMD: EXPECT 6174\n"), 0x61, 0x54);
+	await assert.rejects(readTest(wrongEcho, () => {}), /EXPECT 6174 received 84/);
+	const wrongFormat = serial(...Buffer.from("# HOST-CMD: FORMAT 7E1\n"));
+	await assert.rejects(readTest(wrongFormat, () => {}, { configureLine }), /FORMAT needs/);
 });
 
 test("require consecutive TAP results, one complete plan and a final PASS before NUL", async () => {

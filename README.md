@@ -65,8 +65,9 @@ skipped assertion. test_check_invariant reports only failures.
 | `test_wait_for_flag()`, `test_delay_us()` | Bounded waits up to 160 ms that serve the external watchdog |
 | `stopwatch_get()`, `stopwatch_elapsed_us()` | Time from T6, which belongs to the harness and overflows every 161 ms |
 | `irq_set_handler()` | Writes the vector of an interrupt or trap into the RAM at address 0 |
-| `test_expect_reset()` | Saves the counters in the RAM and asks the host to upload the test again; call it right before the reset |
-| `test_is_after_reset()` | True in the second run, after the reset |
+| `test_expect_reset(name)` | The last check of a test: call it right before the reset, the host passes it unless the test reports a failure within a second |
+| `test_expect_restart()` | Saves the counters in the RAM and asks the host to upload the test again after a reset by the internal watchdog |
+| `test_is_after_restart()` | True in the second run |
 
 A test can ask the host to act on the serial port. The host runs the commands in the printed order:
 
@@ -76,10 +77,21 @@ A test can ask the host to act on the serial port. The host runs the commands in
 | `# HOST-CMD: SEND_SEQUENCE 4096` | Sends that many bytes that count from 0 and wrap after 255 |
 | `# HOST-CMD: BREAK 20` | Holds a break for 20 ms |
 | `# HOST-CMD: WAIT 20` | Waits 20 ms, enough for the test to change the setup of ASC0 after printing |
+| `# HOST-CMD: EXPECT 41` | Fails unless these bytes arrive |
+| `# HOST-CMD: BAUDRATE 9600` | Changes the speed of the port |
+| `# HOST-CMD: FORMAT 8E1` | Changes the format of the port: `8N1`, `8E1` or `8O1` |
+
+Join several commands with `; ` in one line: `# HOST-CMD: WAIT 20; SEND 41`.
+Put everything that follows a `BAUDRATE` or `FORMAT` into the same line, because the port loses input while it reopens.
 
 An unexpected NMI, stack or class B trap prints `Bail out!` and stops: the test fails and the phone turns off.
-A test may reset the chip once. The second upload always uses `ramloader`.
-`unit/run.sh` starts `wdt-internal` with `ramloader-watchdog`, which leaves the internal watchdog running.
+A test may reset the chip once.
+Only a reset by the internal watchdog before `EINIT` keeps the power, so only such a test can restart. `SRST` and a reset after `EINIT` turn the phone off.
+The second upload always uses `ramloader`.
+`unit/run.sh` starts the tests of the internal watchdog with `ramloader-watchdog`, which leaves it running.
+
+`unit/trace` finds the place where code hangs. `trace_start()` clears a record in the internal RAM and arms the watchdog.
+The code writes its step to `TRACE_STEP`, T4 records `IP`, `CSP`, `PSW` and `SP` after 10 ms, and `trace_print()` shows them after the restart.
 The `scan` test prints the core and X-Bus registers of the chip.
 
 Like the PMB887x BSP, test_finish prints the TAP plan, a result line and a
@@ -125,9 +137,12 @@ must not renew its own deadline indefinitely. Run the watchdog test with
   and loaders using A6 and LEN16 are incompatible with this protocol.
 - The loader selects a 2 MiB window on CS1 or CS2. The image and BSS share
   020000–1FFFFF (1920 KiB). The first two segments stay outside the image
-  to keep the stacks, registers and boot area separate. On the tested phone,
-  050000–1FFFFF mirrors at +2 MiB with a 4 MiB window. The lower addresses
-  010800–04FFFF tested as independent RAM without this mirror.
+  to keep the stacks, registers and boot area separate.
+- The C60 has 2 MiB of external RAM, which repeats in a wider window.
+  010000–0107FF is the boot ROM and 010800–04FFFF is the internal SRAM.
+  Both cover the external RAM; `ROMEN=0` in `SYSCON` uncovers it.
+- Code must not run from the SRAM at 04FFFE into the external RAM at 050000:
+  the core hangs. Data can cross this address.
 - B000–BFFF is reserved for the descending R0 stack. The system stack starts
   at FDFE. Startup clears BSS with segmented writes and interrupts off,
   checking the watchdog at segment boundaries. For the LLVM

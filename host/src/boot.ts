@@ -4,10 +4,23 @@ import { parseArgs } from "node:util";
 import { AsyncSerialPort } from "@sie-js/serial";
 
 type Port = Pick<AsyncSerialPort, "write" | "readByte" | "setSignals" | "drain">;
+type LineSettings = { baudRate: number; parity: "none" | "even" | "odd" };
+
+const PARITIES = new Map<string, LineSettings["parity"]>([["8N1", "none"], ["8E1", "even"], ["8O1", "odd"]]);
+const CONSOLE_LINE: LineSettings = { baudRate: 115200, parity: "none" };
+const IDLE_SIGNALS = { dtr: false, rts: false, brk: false };
 
 const IGNITION_ON_MS = 500;
 const IGNITION_OFF_MS = 250;
 const HOST_COMMAND_PREFIX = "# HOST-CMD: ";
+const LINE_SETTLE_MS = 5;
+const EXPECT_TIMEOUT_MS = 100;
+const EXPECTED_RESET_OBSERVATION_MS = 1000;
+
+type TestActions = {
+	restart: () => Promise<void>;
+	configureLine: (settings: LineSettings) => Promise<Port>;
+};
 
 type IgnitionOptions = {
 	autoIgnition?: boolean;
@@ -79,16 +92,38 @@ function parsePositive(command: string, argument: string) {
 	return value;
 }
 
-async function executeHostCommand(port: Pick<AsyncSerialPort, "write" | "setSignals" | "drain">, text: string) {
-	const separator = text.indexOf(" ");
-	const command = separator < 0 ? text : text.slice(0, separator);
-	const argument = separator < 0 ? "" : text.slice(separator + 1);
+function parseBytes(command: string, argument: string) {
+	if (!/^([0-9a-f]{2})+$/i.test(argument))
+		throw new Error(`HOST-CMD ${command} needs hexadecimal bytes`);
+	return Buffer.from(argument, "hex");
+}
+
+async function discardLineNoise(port: Port) {
+	while (await port.readByte(LINE_SETTLE_MS) >= 0)
+		continue;
+}
+
+function changeLine(line: LineSettings, command: "BAUDRATE" | "FORMAT", argument: string): LineSettings {
+	if (command === "BAUDRATE")
+		return { ...line, baudRate: parsePositive(command, argument) };
+	const parity = PARITIES.get(argument);
+	if (parity === undefined)
+		throw new Error("HOST-CMD FORMAT needs 8N1, 8E1 or 8O1");
+	return { ...line, parity };
+}
+
+async function executeHostCommand(port: Port, command: string, argument: string) {
 	switch (command) {
 		case "SEND":
-			if (!/^([0-9a-f]{2})+$/i.test(argument))
-				throw new Error("HOST-CMD SEND needs hexadecimal bytes");
-			await port.write(Buffer.from(argument, "hex"));
+			await port.write(parseBytes(command, argument));
 			await port.drain();
+			break;
+		case "EXPECT":
+			for (const byte of parseBytes(command, argument)) {
+				const received = await port.readByte(EXPECT_TIMEOUT_MS);
+				if (received !== byte)
+					throw new Error(`HOST-CMD EXPECT ${argument} received ${received}`);
+			}
 			break;
 		case "SEND_SEQUENCE":
 			await port.write(Buffer.from(Array.from({ length: parsePositive(command, argument) }, (_, index) => index)));
@@ -107,12 +142,29 @@ async function executeHostCommand(port: Pick<AsyncSerialPort, "write" | "setSign
 	}
 }
 
-// The test prints EXPECT_RESET before it resets the chip and continues after the second upload.
+// A phone that turns off may leave noise on the line, so only a report of the test counts.
+async function hasTestContinued(port: Pick<AsyncSerialPort, "readByte">, output: (line: Buffer) => void) {
+	const deadline = performance.now() + EXPECTED_RESET_OBSERVATION_MS;
+	const bytes: number[] = [];
+	for (let left = EXPECTED_RESET_OBSERVATION_MS; left > 0; left = deadline - performance.now()) {
+		const byte = await port.readByte(left);
+		if (byte >= 0)
+			bytes.push(byte);
+	}
+	const text = Buffer.from(bytes);
+	if (!text.includes("not ok") && !text.includes("Bail out!"))
+		return false;
+	output(text);
+	return true;
+}
+
+// The test prints RESTART before it resets the chip and continues after the second upload.
 export async function readTest(
-	port: Pick<AsyncSerialPort, "readByte" | "write" | "setSignals" | "drain">,
+	port: Port,
 	output: (line: Buffer) => void,
-	restart?: () => Promise<void>,
+	{ restart, configureLine }: Partial<TestActions> = {},
 ) {
+	let line = CONSOLE_LINE;
 	const bytes: number[] = [];
 	let planned: number | undefined;
 	let passed = 0;
@@ -129,19 +181,39 @@ export async function readTest(
 		if (byte !== 10)
 			continue;
 
-		const line = Buffer.from(bytes);
+		const text = Buffer.from(bytes);
 		bytes.length = 0;
-		output(line);
-		lastLine = line.toString().trim();
-		if (lastLine === "# HOST-CMD: EXPECT_RESET" && restart) {
+		output(text);
+		lastLine = text.toString().trim();
+		if (lastLine === "# HOST-CMD: RESTART" && restart) {
 			if (restarted)
 				throw new Error("The test lost its state in the reset or was not reset");
 			restarted = true;
 			await restart();
 			continue;
 		}
+		const reset = /^# HOST-CMD: EXPECT_RESET (\d+) (\d+) (.+)$/.exec(lastLine);
+		if (reset) {
+			const [, assertion, failures, name] = reset;
+			if (await hasTestContinued(port, output))
+				return 1;
+			if (failed || failures !== "0" || Number(assertion) !== passed + 1)
+				return 1;
+			output(Buffer.from(`ok ${assertion} - ${name}\n1..${assertion}\n# result: PASS (0 failed)\n`));
+			return 0;
+		}
 		if (lastLine.startsWith(HOST_COMMAND_PREFIX)) {
-			await executeHostCommand(port, lastLine.slice(HOST_COMMAND_PREFIX.length));
+			for (const request of lastLine.slice(HOST_COMMAND_PREFIX.length).split("; ")) {
+				const [command = "", ...words] = request.split(" ");
+				const argument = words.join(" ");
+				if (configureLine && (command === "BAUDRATE" || command === "FORMAT")) {
+					line = changeLine(line, command, argument);
+					port = await configureLine(line);
+					await discardLineNoise(port);
+				} else {
+					await executeHostCommand(port, command, argument);
+				}
+			}
 			continue;
 		}
 		const plan = /^1\.\.(\d+)$/.exec(lastLine);
@@ -187,8 +259,21 @@ async function main() {
 	const defaultLoader = new URL("../../build/loaders/ramloader.bin", import.meta.url);
 	const loader = await readFile(values.loader ?? defaultLoader);
 	const app = await readFile(file);
-	const port = new AsyncSerialPort({ path: values.device, baudRate: 115200, hupcl: false });
+	let line = CONSOLE_LINE;
+	let port = new AsyncSerialPort({ path: values.device, ...line, hupcl: false });
 	await port.open();
+	const configureLine = async (settings: LineSettings) => {
+		if (settings.parity === line.parity) {
+			await port.update({ baudRate: settings.baudRate });
+		} else {
+			await port.close();
+			port = new AsyncSerialPort({ path: values.device, ...settings, hupcl: false });
+			await port.open();
+			await port.setSignals(IDLE_SIGNALS);
+		}
+		line = settings;
+		return port;
+	};
 	try {
 		const start = async (startLoader: Buffer) => {
 			console.error("Waiting for E-GOLD Mask ROM...");
@@ -202,7 +287,7 @@ async function main() {
 			return await readTest(
 				port,
 				line => process.stdout.write(line),
-				async () => start(await readFile(defaultLoader)),
+				{ restart: async () => start(await readFile(defaultLoader)), configureLine },
 			);
 		for (;;) {
 			const chunk = await port.readNextChunk();

@@ -1,22 +1,13 @@
-#include "printf.h"
 #include "test.h"
 
 #define RESET_TIMEOUT_US 150000
 
 int main(void) {
-	uint16_t control = WDT_WDTCON;
 	test_start("Software reset");
-	printf("# WDTCON=%04X\n", control);
-	if (!test_is_after_reset()) {
-		test_expect_reset();
-		test_delay_us(1000);
-		__asm__ volatile("srst");
-		test_delay_us(RESET_TIMEOUT_US);
-		test_check("SRST resets the chip", false);
-		return test_finish();
-	}
-
-	test_check("SRST resets the chip", true);
-	test_check("the reset does not set WDTR", (control & WDT_WDTCON_WDTR) == 0);
+	test_expect_reset("SRST resets the chip");
+	test_delay_us(1000);
+	__asm__ volatile("srst");
+	test_delay_us(RESET_TIMEOUT_US);
+	test_check("the code does not continue after SRST", false);
 	return test_finish();
 }

@@ -5,6 +5,7 @@
 #define STREAM_BYTES 4096
 #define HOST_PAUSE_MS 20
 #define SILENCE_US 100000
+#define INVERTED_US 5000
 #define LAST_CHARACTER_US 200
 #define ERROR_FLAGS (ASC0_CON_PE | ASC0_CON_FE | ASC0_CON_OE)
 
@@ -114,6 +115,24 @@ static void test_receive_case(const struct receive_case *receive) {
 	test_eq_u32("an error calls the error interrupt", receive->errors ? 1 : 0, error_count);
 }
 
+static void test_inverter(void) {
+	uint16_t saved = start_receiver("SEND 41", ASC0_CON_M_ASYNC_8BIT | ASC0_CON_FEN);
+	ASC0_ABCON = ASC0_ABCON_RXINV;
+	test_delay_us(INVERTED_US);
+	uint16_t count = received_count;
+	uint16_t value = first_value;
+	uint16_t errors = first_errors;
+	ASC0_ABCON = 0;
+	wait_for_silence();
+	ASC0_CON &= ~ERROR_FLAGS;
+	stop_receiver(saved);
+
+	test_category("Receive inverter");
+	test_eq_u32("the idle line becomes a break", 1, count);
+	test_eq_u32("the break is received as 0", 0, value);
+	test_eq_u32("the break has no stop bit", ASC0_CON_FE, errors);
+}
+
 int main(void) {
 	test_start("Serial interface ASC0 with the host");
 	irq_set_handler(ASC0_RX_IRQ, handle_receive);
@@ -121,5 +140,6 @@ int main(void) {
 	test_stream();
 	for (unsigned int index = 0; index < ARRAY_SIZE(RECEIVE_CASES); index++)
 		test_receive_case(&RECEIVE_CASES[index]);
+	test_inverter();
 	return test_finish();
 }
