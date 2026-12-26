@@ -22,32 +22,42 @@ function serial(...replies: number[]) {
 }
 
 const loader = Buffer.from([0xa5, 0x5a, 0xa5, 0xa5]); // diswdt
-const image = Buffer.alloc(257);
-image[256] = 0x42;
+const image = Buffer.alloc(0x102);
+image[0x101] = 0x42;
 
-test("retry sync, send LEN8 and LEN16 frames, preserve immediate test output", async () => {
-	const port = serial(-1, 0xa0, 0xa5, 0xa6, 0xa5, 0x41, 0x0a, 0);
+test("retry sync, send LEN8 and LEN24 frames, preserve immediate test output", async () => {
+	const port = serial(-1, 0xa0, 0xa5, 0xa7, 0xa5, 0x41, 0x0a, 0);
 	await upload(port, loader, image);
-	assert.deepEqual(port.packets, ["55", "55", "04a55aa5a5ff", "0101" + "00".repeat(256) + "4242"]);
+	assert.deepEqual(port.packets, ["55", "55", "04a55aa5a5ff", "020100" + "00".repeat(257) + "4242"]);
 	const output: Buffer[] = [];
 	assert.equal(await readTest(port, line => output.push(line)), 1);
 	assert.deepEqual(output, [Buffer.from("A\n")]);
 });
 
-test("do not transmit application when RAM initialization fails", async () => {
-	const port = serial(0xa0, 0xa5, 0x5a);
-	await assert.rejects(upload(port, loader, image), /RAM initialization/);
-	assert.equal(port.packets.length, 2);
+test("stop before LEN24 on RAM failure or a legacy LEN16 loader", async () => {
+	for (const reply of [0x5a, 0xa6]) {
+		const port = serial(0xa0, 0xa5, reply);
+		await assert.rejects(upload(port, loader, image), /RAM initialization/);
+		assert.equal(port.packets.length, 2);
+	}
 });
 
 test("reject truncated test result and corrupted application", async () => {
 	await assert.rejects(readTest(serial(...Buffer.from("1..1\n")), () => {}), /timed out/);
-	await assert.rejects(upload(serial(0xa0, 0xa5, 0xa6, 0x5a), loader, image), /checksum/);
+	await assert.rejects(upload(serial(0xa0, 0xa5, 0xa7, 0x5a), loader, image), /checksum/);
 });
 
-test("reject images overlapping the software stack before ignition", async () => {
+test("encode the full 30-segment application length", async () => {
+	const port = serial(0xa0, 0xa5, 0xa7, 0xa5);
+	await upload(port, loader, Buffer.alloc(0x1e0000));
+	assert.equal(port.packets[2]?.slice(0, 6), "00001e");
+});
+
+test("reject empty or oversized applications before ignition", async () => {
 	const port = serial(0xa0);
-	await assert.rejects(upload(port, loader, Buffer.alloc(0xae01)), /Application size/);
+	await assert.rejects(upload(port, loader, Buffer.alloc(0)), /Application size/);
+	await assert.rejects(upload(port, loader, Buffer.alloc(0x1e0001)), /Application size/);
+	assert.deepEqual(port.signals, []);
 	assert.deepEqual(port.packets, []);
 });
 
@@ -55,7 +65,7 @@ for (const invert of [false, true]) {
 	test(`auto ignition pulses for 500 ms with 250 ms gaps, inverted=${invert}`, async t => {
 		let now = 0;
 		t.mock.method(Date, "now", () => now);
-		const port = serial(0xa0, 0xa5, 0xa6, 0xa5);
+		const port = serial(0xa0, 0xa5, 0xa7, 0xa5);
 		const transitions: [number, boolean][] = [];
 		await upload({
 			...port,
@@ -75,7 +85,7 @@ for (const invert of [false, true]) {
 }
 
 test("manual ignition leaves DTR idle during sync retries", async () => {
-	const port = serial(-1, 0xa0, 0xa5, 0xa6, 0xa5);
+	const port = serial(-1, 0xa0, 0xa5, 0xa7, 0xa5);
 	await upload(port, loader, image, { autoIgnition: false });
 	assert.deepEqual(port.signals, [{ dtr: false, rts: false, brk: false }]);
 });

@@ -12,8 +12,8 @@ type IgnitionOptions = {
 	autoIgnitionInvertPolarity?: boolean;
 };
 
-function frame(data: Buffer, width: 1 | 2) {
-	const limit = width === 1 ? 255 : 0xae00;
+function frame(data: Buffer, width: 1 | 3) {
+	const limit = width === 1 ? 255 : 0x1e0000;
 	if (!data.length || data.length > limit)
 		throw new Error(`${width === 1 ? "Loader" : "Application"} size must be 1..${limit} bytes`);
 
@@ -60,11 +60,11 @@ async function expect(port: Port, stage: string, expected: number) {
 
 export async function upload(port: Port, loader: Buffer, app: Buffer, options: IgnitionOptions = {}) {
 	const boot = frame(loader, 1);
-	const image = frame(app, 2);
+	const image = frame(app, 3);
 	await connect(port, options);
 	await port.write(boot);
 	await expect(port, "Mask ROM", 0xa5);
-	await expect(port, "RAM initialization", 0xa6);
+	await expect(port, "RAM initialization", 0xa7);
 	await port.write(image);
 	await port.drain();
 	await expect(port, "Application checksum", 0xa5);

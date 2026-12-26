@@ -1,23 +1,36 @@
+#include "../egold.h"
+
 	.section .text.start,"ax",@progbits
 	.globl _start
 _start:
 	mov psw, #0
 	mov dpp0, #0
-	mov dpp1, #1
-	mov dpp2, #2
 	mov dpp3, #3
 	mov cp, #0xfb00
 	mov stkov, #0xfc00
 	mov stkun, #0xfdfe
 	mov sp, #0xfdfe
-	mov r1, #__bss_start
-	mov r2, #__bss_end
-	mov r3, #0
+	mov r1, #sof(__bss_start)
+	mov r2, #seg(__bss_start)
+	mov r3, #sof(__bss_end)
+	mov r4, #seg(__bss_end)
+	mov r5, #0
+	mov r6, #T3_TICKS_PER_SECOND
 .Lclear:
-	cmp r1, r2
+	cmp r2, r4
+	jmpr cc_nz, .Lstore
+	cmp r1, r3
 	jmpr cc_z, .Lmain
-	mov [r1], r3
+.Lstore:
+	exts r2, #1
+	mov [r1], r5
 	add r1, #2
+	jmpr cc_nc, .Lclear
+	add r2, #1
+	cmp r6, T3_ADDR
+	jmpr cc_ugt, .Lclear
+	bmovn WA_DOG_BIT, WA_DOG_BIT
+	mov T3_ADDR, r5
 	jmpr cc_uc, .Lclear
 .Lmain:
 	mov dpp1, #2

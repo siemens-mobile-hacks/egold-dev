@@ -1,9 +1,12 @@
 #include "../lib/egold.h"
 
+	.equ APP_SEGMENT, 2
+	.equ RAM_SEGMENTS, 32
+	.equ RGSZ_2M, 9
+
 	.equ PCL_10, 0xf134
 	.equ PCL_11, 0xf136
 	.equ FLASHIN, 0xf13e
-	.equ BUSCON0, 0xff0c
 	.equ BUSCON1, 0xff14
 	.equ BUSCON2, 0xff16
 	.equ ADDRSEL1, 0xfe18
@@ -22,11 +25,7 @@ _start:
 	mov dpp3, #3
 	mov cp, #0xfb00
 	mov dpp0, #0
-	mov dpp1, #1
-	mov dpp2, #2
-	mov r1, #0x05ae
-	mov BUSCON0, r1
-	mov r2, #7
+	mov r2, #RGSZ_2M
 	mov r1, #0x9802
 	mov PCL_10, r1
 	mov r1, #0x0802
@@ -60,29 +59,37 @@ _start:
 	mov r1, #T3_RUN_DIV1024
 	mov T3CON_ADDR, r1
 	mov r6, #T3_TICKS_PER_SECOND
-	mov r3, #0xa6
+	mov r3, #0xa7
 	callr .Lsend
 	callr .Lrecv
 	movb rl2, rl3
 	callr .Lrecv
 	movb rh2, rl3
-	cmp r2, #0
-	jmpr cc_z, .Lerror
-	cmp r2, #0xae00
+	callr .Lrecv
+	mov r4, r3
+	sub r2, #1
+	subc r4, #0
+	cmp r4, #(RAM_SEGMENTS - APP_SEGMENT - 1)
 	jmpr cc_ugt, .Lerror
+	mov r0, #0
+	mov r1, #APP_SEGMENT
 	movb rl5, #0
 .Lcopy:
 	callr .Lrecv
+	exts r1, #2
 	movb [r0], rl3
-	xorb rl5, [r0+]
+	xorb rl5, [r0]
+	add r0, #1
+	addc r1, #0
 	sub r2, #1
-	jmpr cc_nz, .Lcopy
+	subc r4, #0
+	jmpr cc_nc, .Lcopy
 	callr .Lrecv
 	cmpb rl3, rl5
 	jmpr cc_nz, .Lerror
 	mov r3, #0xa5
 	callr .Lsend
-	jmps 0, 0x0200
+	jmps APP_SEGMENT, 0
 
 .Lerror:
 	mov r3, #0x5a
@@ -95,12 +102,12 @@ _start:
 	jnb S0TIC.7, .Lwait
 	ret
 .Lrecv:
+	jnb S0RIC.7, .Lrecv
 	cmp r6, T3_ADDR
-	jmpr cc_ugt, .Lpoll
+	jmpr cc_ugt, .Lread
 	bmovn WA_DOG_BIT, WA_DOG_BIT
 	mov T3_ADDR, r7
-.Lpoll:
-	jnb S0RIC.7, .Lrecv
+.Lread:
 	bclr S0RIC.7
 	movbz r3, S0RBUF
 	ret

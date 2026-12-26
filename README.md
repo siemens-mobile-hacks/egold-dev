@@ -2,7 +2,7 @@
 
 Experimental C60 Test point boot via ASC0 at 115200 8N1. The phone must
 already accept the normal Mask ROM RAM loader. No flash programming is involved.
-The bus settings and RAM probe follow the C60 Freia loader. The loader
+The RAM probe follows the C60 Freia loader. The loader
 and applications share timer T3 to keep the external watchdog running.
 
 ## Build and run
@@ -60,10 +60,9 @@ monitoring. The next edge must follow T1 (up to 400 ms) and precede T2
 (at least 2600 ms). See Siemens A60/A62/A65/C60/C61/MC60 level 2.5
 service manual V2.1, page 38, and the C60 diagram set, pages 6 and 8.
 
-The loader starts T3 and toggles WA_DOG about once per second, including
-while waiting for UART data. If a transfer is abandoned, the phone remains
-powered until the loader exits or power is removed. The application
-inherits the pin level and elapsed ticks.
+The loader starts T3 and toggles WA_DOG about once per second while
+receiving bytes. If the transfer stalls, the external watchdog can power
+the phone off. The application inherits the pin level and elapsed ticks.
 Do not reset T3 or change its clock while using this driver. It polls T3
 without enabling interrupts. It assumes the boot clock (~25391 ticks/s).
 
@@ -84,16 +83,27 @@ must not renew its own deadline indefinitely. Run the watchdog test with
 ## Memory and wire protocol
 
 - Mask ROM: sync 55 → A0, LEN8 + loader + XOR8 → A5. Entry 00:FA00.
-- RAM loader: A6 after RAM probe, LEN16 little-endian + app + XOR8 → A5,
-  then jump to 00:0200. This final A5 is specific to this loader.
+- RAM loader: A7 after RAM probe, LEN24 little-endian + app + XOR8 → A5,
+  then jump to 02:0000. This final A5 is specific to this loader.
   Both XORs cover payload bytes only. Loader errors send 5A and reset.
-- The application image and BSS share 0200–AFFF. B000–BFFF is reserved
-  for the descending R0 stack. The system stack starts at FDFE.
-  Startup clears BSS with identity mapping and interrupts off. For the LLVM
+- Rebuild the loader and applications together. Old images linked at 00:0200
+  and loaders using A6 and LEN16 are incompatible with this protocol.
+- The loader selects a 2 MiB window on CS1 or CS2. The image and BSS share
+  020000–1FFFFF (1920 KiB). The first two segments stay outside the image
+  to keep the stacks, registers and boot area separate. On the tested phone,
+  050000–1FFFFF mirrors at +2 MiB with a 4 MiB window. The lower addresses
+  010800–04FFFF tested as independent RAM without this mirror.
+- B000–BFFF is reserved for the descending R0 stack. The system stack starts
+  at FDFE. Startup clears BSS with segmented writes and interrupts off,
+  checking the watchdog at segment boundaries. For the LLVM
   C166 large model, DPP1 maps page 2 and DPP2 maps page 1. R0 starts at
   8000, so its first push lands at physical BFFE. DPP0 and DPP3 stay
   identity mapped. Use __sfr for peripheral registers.
   Initialized data is loaded in place. ASC0 keeps the ROM baud rate.
+- Each function must fit within a single 64 KiB code segment. The total
+  image limit does not change the compiler's limits on individual objects.
+  Run ./unit/run.sh ram -d /dev/ttyUSB1 to test a transfer across 64 KiB
+  and BSS clearing through the last segment.
 
 ## Host checks
 
