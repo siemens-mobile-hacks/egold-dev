@@ -65,8 +65,12 @@ skipped assertion. test_check_invariant reports only failures.
 | `test_wait_for_flag()`, `test_delay_us()` | Bounded waits up to 160 ms that serve the external watchdog |
 | `stopwatch_get()`, `stopwatch_elapsed_us()` | Time from T6, which belongs to the harness and overflows every 161 ms |
 | `irq_set_handler()` | Writes the vector of an interrupt or trap into the RAM at address 0 |
+| `test_expect_reset()` | Saves the counters in the RAM and asks the host to upload the test again; call it right before the reset |
+| `test_is_after_reset()` | True in the second run, after the reset |
 
 An unexpected NMI, stack or class B trap prints `Bail out!` and stops: the test fails and the phone turns off.
+A test may reset the chip once. The second upload always uses `ramloader`.
+`unit/run.sh` starts `wdt-internal` with `ramloader-watchdog`, which leaves the internal watchdog running.
 The `scan` test prints the core and X-Bus registers of the chip.
 
 Like the PMB887x BSP, test_finish prints the TAP plan, a result line and a

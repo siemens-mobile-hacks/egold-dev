@@ -10,6 +10,10 @@ void test_prepare(void);
 void test_start(const char *name);
 void test_category(const char *name);
 int test_finish(void);
+// Keeps the counters in the RAM and tells the host to upload the test again after the reset.
+void test_expect_reset(void);
+// True in the second run, after the reset.
+bool test_is_after_reset(void);
 void test_skip(const char *name, const char *reason);
 bool test_check(const char *name, bool condition);
 bool test_check_invariant(const char *name, bool condition);

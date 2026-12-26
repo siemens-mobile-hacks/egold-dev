@@ -99,6 +99,19 @@ test("release ignition on serial failure", async () => {
 	assert.deepEqual(port.signals.at(-1), { dtr: false });
 });
 
+test("upload once more after EXPECT_RESET and continue the numbering", async () => {
+	const first = "TAP version 13\nok 1 - before\n# HOST-CMD: EXPECT_RESET\n";
+	const second = "TAP version 13\nok 2 - after\n1..2\n# result: PASS (0 failed)\n";
+	let restarts = 0;
+	const restart = async () => {
+		restarts++;
+	};
+	assert.equal(await readTest(serial(...Buffer.from(first + second), 0), () => {}, restart), 0);
+	assert.equal(restarts, 1);
+	await assert.rejects(readTest(serial(...Buffer.from(first + first)), () => {}, restart), /lost its state/);
+	assert.equal(restarts, 2);
+});
+
 test("require consecutive TAP results, one complete plan and a final PASS before NUL", async () => {
 	const tap = "TAP version 13\r\n# suite\r\nok 1 - check\r\nok 2 - optional # SKIP absent\r\n1..2\r\n";
 	const pass = "# result: PASS (0 failed)\n";

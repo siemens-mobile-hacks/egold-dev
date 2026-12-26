@@ -70,11 +70,17 @@ export async function upload(port: Port, loader: Buffer, app: Buffer, options: I
 	await expect(port, "Application checksum", 0xa5);
 }
 
-export async function readTest(port: Pick<AsyncSerialPort, "readByte">, output: (line: Buffer) => void) {
+// The test prints EXPECT_RESET before it resets the chip and continues after the second upload.
+export async function readTest(
+	port: Pick<AsyncSerialPort, "readByte">,
+	output: (line: Buffer) => void,
+	restart?: () => Promise<void>,
+) {
 	const bytes: number[] = [];
 	let planned: number | undefined;
 	let passed = 0;
 	let failed = false;
+	let restarted = false;
 	let lastLine = "";
 	for (;;) {
 		const byte = await port.readByte(10000);
@@ -90,6 +96,13 @@ export async function readTest(port: Pick<AsyncSerialPort, "readByte">, output: 
 		bytes.length = 0;
 		output(line);
 		lastLine = line.toString().trim();
+		if (lastLine === "# HOST-CMD: EXPECT_RESET" && restart) {
+			if (restarted)
+				throw new Error("The test lost its state in the reset or was not reset");
+			restarted = true;
+			await restart();
+			continue;
+		}
 		const plan = /^1\.\.(\d+)$/.exec(lastLine);
 		const result = /^ok\s+(\d+)(?:\s|$)/.exec(lastLine);
 		if (plan) {
@@ -130,18 +143,26 @@ async function main() {
 		return values.help ? 0 : 1;
 	}
 
-	const loader = await readFile(values.loader ?? new URL("../../build/loaders/ramloader.bin", import.meta.url));
+	const defaultLoader = new URL("../../build/loaders/ramloader.bin", import.meta.url);
+	const loader = await readFile(values.loader ?? defaultLoader);
 	const app = await readFile(file);
 	const port = new AsyncSerialPort({ path: values.device, baudRate: 115200, hupcl: false });
 	await port.open();
 	try {
-		console.error("Waiting for E-GOLD Mask ROM...");
-		await upload(port, loader, app, {
-			autoIgnition: !values["no-ignition"],
-			autoIgnitionInvertPolarity: values["invert-ignition"],
-		});
+		const start = async (startLoader: Buffer) => {
+			console.error("Waiting for E-GOLD Mask ROM...");
+			await upload(port, startLoader, app, {
+				autoIgnition: !values["no-ignition"],
+				autoIgnitionInvertPolarity: values["invert-ignition"],
+			});
+		};
+		await start(loader);
 		if (values.test)
-			return await readTest(port, line => process.stdout.write(line));
+			return await readTest(
+				port,
+				line => process.stdout.write(line),
+				async () => start(await readFile(defaultLoader)),
+			);
 		for (;;) {
 			const chunk = await port.readNextChunk();
 			if (!chunk)

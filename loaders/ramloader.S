@@ -16,7 +16,9 @@
 	.text
 	.globl _start
 _start:
+#ifndef KEEP_WATCHDOG
 	diswdt
+#endif
 	mov psw, #0
 	mov dpp3, #3
 	mov cp, #0xfb00
@@ -98,6 +100,9 @@ _start:
 	jnb IRQ_REQUEST_BIT(ASC0_TX_IRQ), .Lwait
 	ret
 .Lrecv:
+#ifdef KEEP_WATCHDOG
+	srvwdt
+#endif
 	jnb IRQ_REQUEST_BIT(ASC0_RX_IRQ), .Lrecv
 	cmp r6, GPT_T3
 	jmpr cc_ugt, .Lread

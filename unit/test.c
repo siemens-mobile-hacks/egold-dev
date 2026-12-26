@@ -5,15 +5,27 @@
 
 #define TEST_TIMEOUT_MS 3000
 #define SETTLE_NOPS 8
+#define SAVED_STATE_MAGIC 0x52535430UL
 
 static struct test_state {
 	unsigned int assertions;
 	unsigned int failures;
 	volatile bool prepared;
+	bool is_after_reset;
 } state;
+
+struct saved_state {
+	uint32_t magic;
+	uint16_t assertions;
+	uint16_t failures;
+};
+
+// The segment 0 is not a part of the image: the loader and start.S keep it.
+#define SAVED_STATE ((volatile struct saved_state __huge *) 0x1000)
 
 // Without the watchdog service the phone turns off soon after a trap.
 static _Noreturn void report_unexpected_trap(const char *name) {
+	SAVED_STATE->magic = 0;
 	printf("\nBail out! unexpected %s trap, TFR=%04X\n", name, CORE_TFR);
 	sio_putc(0);
 	while (true)
@@ -60,8 +72,10 @@ void test_prepare(void) {
 
 void test_start(const char *name) {
 	test_prepare();
-	state.assertions = 0;
-	state.failures = 0;
+	state.is_after_reset = SAVED_STATE->magic == SAVED_STATE_MAGIC;
+	state.assertions = state.is_after_reset ? SAVED_STATE->assertions : 0;
+	state.failures = state.is_after_reset ? SAVED_STATE->failures : 0;
+	SAVED_STATE->magic = 0;
 	test_watchdog_reset();
 	printf("# %s\n", name);
 }
@@ -114,7 +128,19 @@ bool test_eq_memory(const char *name, const void *expected, const volatile void 
 	return test_check(name, true);
 }
 
+void test_expect_reset(void) {
+	SAVED_STATE->assertions = state.assertions;
+	SAVED_STATE->failures = state.failures;
+	SAVED_STATE->magic = SAVED_STATE_MAGIC;
+	printf("# HOST-CMD: EXPECT_RESET\n");
+}
+
+bool test_is_after_reset(void) {
+	return state.is_after_reset;
+}
+
 int test_finish(void) {
+	SAVED_STATE->magic = 0;
 	printf("1..%u\n", state.assertions);
 	printf("# result: %s (%u failed)\n", state.failures ? "FAIL" : "PASS", state.failures);
 	sio_putc(0);
