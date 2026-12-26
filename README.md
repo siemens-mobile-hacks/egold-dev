@@ -60,6 +60,15 @@ Use test_category for headings, test_check for conditions, test_eq_u32 for
 registers and test_eq_memory for byte comparisons. test_skip counts as a
 skipped assertion. test_check_invariant reports only failures.
 
+| Helper | Use |
+|---|---|
+| `test_wait_for_flag()`, `test_delay_us()` | Bounded waits up to 160 ms that serve the external watchdog |
+| `stopwatch_get()`, `stopwatch_elapsed_us()` | Time from T6, which belongs to the harness and overflows every 161 ms |
+| `irq_set_handler()` | Writes the vector of an interrupt or trap into the RAM at address 0 |
+
+An unexpected NMI, stack or class B trap prints `Bail out!` and stops: the test fails and the phone turns off.
+The `scan` test prints the core and X-Bus registers of the chip.
+
 Like the PMB887x BSP, test_finish prints the TAP plan, a result line and a
 NUL terminator. The --test reader requires results numbered consecutively
 from 1, exactly one matching plan, no failures or bailouts and a final

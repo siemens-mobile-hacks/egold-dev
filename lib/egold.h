@@ -4,6 +4,8 @@
 
 #define CPU_OSC_FREQ 26000000
 
+#define ARRAY_SIZE(x) (sizeof(x) / sizeof((x)[0]))
+
 #ifdef __ASSEMBLER__
 #define MMIO16(address) (address)
 #else
