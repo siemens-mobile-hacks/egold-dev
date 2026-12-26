@@ -73,6 +73,25 @@
 #define	ASC0_CON_LB						BIT(14)			 // Loop-back mode
 #define	ASC0_CON_CON_R					BIT(15)			 // Baud rate generator run
 
+/* Module identification */
+#define	ASC0_ID							MMIO16(0xFFF6)
+#define	ASC0_ID_REV						GENMASK(4, 0)	 // Module revision
+#define	ASC0_ID_REV_SHIFT				0
+#define	ASC0_ID_CFG						GENMASK(7, 5)	 // Module configuration
+#define	ASC0_ID_CFG_SHIFT				5
+#define	ASC0_ID_NUMBER					GENMASK(15, 8)	 // Module number
+#define	ASC0_ID_NUMBER_SHIFT			8
+
+
+// ASC1
+// Asynchronous/synchronous serial interface 1 with FIFOs
+/* Module identification */
+#define	ASC1_ID					MMIO16(0xFFF4)
+#define	ASC1_ID_REV				GENMASK(7, 0)	 // Module revision
+#define	ASC1_ID_REV_SHIFT		0
+#define	ASC1_ID_NUMBER			GENMASK(15, 8)	 // Module number
+#define	ASC1_ID_NUMBER_SHIFT	8
+
 
 // CAPCOM1
 // Capture/compare unit 1: channels 0-7, timers T0 and T1
@@ -102,6 +121,13 @@
 #define	CAPCOM1_T01CON_T1M_COUNTER				0x800
 #define	CAPCOM1_T01CON_T1R						BIT(14)			 // Timer T1 run
 
+/* Module identification */
+#define	CAPCOM1_ID								MMIO16(0xFFEC)
+#define	CAPCOM1_ID_REV							GENMASK(7, 0)	 // Module revision
+#define	CAPCOM1_ID_REV_SHIFT					0
+#define	CAPCOM1_ID_NUMBER						GENMASK(15, 8)	 // Module number
+#define	CAPCOM1_ID_NUMBER_SHIFT					8
+
 
 // CAPCOM2
 // Capture/compare unit 2: channels 16-23, timers T7 and T8
@@ -127,6 +153,13 @@
 #define	CAPCOM2_T78CON_T8M_TIMER				0x0
 #define	CAPCOM2_T78CON_T8M_COUNTER				0x800
 #define	CAPCOM2_T78CON_T8R						BIT(14)			 // Timer T8 run
+
+/* Module identification */
+#define	CAPCOM2_ID								MMIO16(0xFFEE)
+#define	CAPCOM2_ID_REV							GENMASK(7, 0)	 // Module revision
+#define	CAPCOM2_ID_REV_SHIFT					0
+#define	CAPCOM2_ID_NUMBER						GENMASK(15, 8)	 // Module number
+#define	CAPCOM2_ID_NUMBER_SHIFT					8
 
 
 // CORE
@@ -436,8 +469,38 @@
 // ITC
 // C166 interrupt controller
 /* Interrupt control of one source */
+#define	ITC_IC48			MMIO16(0xF160)
+#define	ITC_IC49			MMIO16(0xF162)
+#define	ITC_IC50			MMIO16(0xF164)
+#define	ITC_IC51			MMIO16(0xF166)
+#define	ITC_IC52			MMIO16(0xF168)
+#define	ITC_IC53			MMIO16(0xF16A)
+#define	ITC_IC54			MMIO16(0xF16C)
+#define	ITC_IC55			MMIO16(0xF16E)
+#define	ITC_IC56			MMIO16(0xF170)
+#define	ITC_IC57			MMIO16(0xF172)
+#define	ITC_IC58			MMIO16(0xF174)
+#define	ITC_IC59			MMIO16(0xF176)
+#define	ITC_IC60			MMIO16(0xF178)
+#define	ITC_IC61			MMIO16(0xF17A)
+#define	ITC_IC62			MMIO16(0xF17C)
+#define	ITC_IC63			MMIO16(0xF17E)
 #define	ITC_IC76			MMIO16(0xF180)
+#define	ITC_IC72			MMIO16(0xF182)
+#define	ITC_IC68			MMIO16(0xF184)
+#define	ITC_IC64			MMIO16(0xF186)
+#define	ITC_IC79			MMIO16(0xF188)
+#define	ITC_IC73			MMIO16(0xF18A)
+#define	ITC_IC69			MMIO16(0xF18C)
+#define	ITC_IC65			MMIO16(0xF18E)
+#define	ITC_IC77			MMIO16(0xF190)
+#define	ITC_IC74			MMIO16(0xF192)
+#define	ITC_IC70			MMIO16(0xF194)
+#define	ITC_IC66			MMIO16(0xF196)
+#define	ITC_IC78			MMIO16(0xF198)
+#define	ITC_IC75			MMIO16(0xF19A)
 #define	ITC_IC71			MMIO16(0xF19C)
+#define	ITC_IC67			MMIO16(0xF19E)
 #define	ITC_IC34			MMIO16(0xFF60)
 #define	ITC_IC35			MMIO16(0xFF62)
 #define	ITC_IC36			MMIO16(0xFF64)
@@ -447,6 +510,29 @@
 #define	ITC_IC42			MMIO16(0xFF6C)
 #define	ITC_IC43			MMIO16(0xFF6E)
 #define	ITC_IC44			MMIO16(0xFF70)
+#define	ITC_IC45			MMIO16(0xFF72)
+#define	ITC_IC46			MMIO16(0xFF74)
+#define	ITC_IC47			MMIO16(0xFF76)
+#define	ITC_IC16			MMIO16(0xFF78)
+#define	ITC_IC17			MMIO16(0xFF7A)
+#define	ITC_IC18			MMIO16(0xFF7C)
+#define	ITC_IC19			MMIO16(0xFF7E)
+#define	ITC_IC20			MMIO16(0xFF80)
+#define	ITC_IC21			MMIO16(0xFF82)
+#define	ITC_IC22			MMIO16(0xFF84)
+#define	ITC_IC23			MMIO16(0xFF86)
+#define	ITC_IC24			MMIO16(0xFF88)
+#define	ITC_IC25			MMIO16(0xFF8A)
+#define	ITC_IC26			MMIO16(0xFF8C)
+#define	ITC_IC27			MMIO16(0xFF8E)
+#define	ITC_IC28			MMIO16(0xFF90)
+#define	ITC_IC29			MMIO16(0xFF92)
+#define	ITC_IC30			MMIO16(0xFF94)
+#define	ITC_IC31			MMIO16(0xFF96)
+#define	ITC_IC40			MMIO16(0xFF98)
+#define	ITC_IC41			MMIO16(0xFF9A)
+#define	ITC_IC32			MMIO16(0xFF9C)
+#define	ITC_IC33			MMIO16(0xFF9E)
 #define	ITC_IC_GLVL			GENMASK(1, 0)	 // Group level
 #define	ITC_IC_GLVL_SHIFT	0
 #define	ITC_IC_ILVL			GENMASK(5, 2)	 // Interrupt priority level
@@ -829,6 +915,16 @@
 #define	SCU_SYSCON1_PDCLKDIV_DIV4		0x200
 #define	SCU_SYSCON1_PDCLKDIV_DIV8		0x300
 #define	SCU_SYSCON1_PDCLKDIV_DIV16		0x400
+
+
+// SSC
+// High-speed synchronous serial interface with FIFOs
+/* Module identification */
+#define	SSC_ID				MMIO16(0xF044)
+#define	SSC_ID_REV			GENMASK(7, 0)	 // Module revision
+#define	SSC_ID_REV_SHIFT	0
+#define	SSC_ID_NUMBER		GENMASK(15, 8)	 // Module number
+#define	SSC_ID_NUMBER_SHIFT	8
 
 
 // TPU
