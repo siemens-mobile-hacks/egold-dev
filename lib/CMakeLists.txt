@@ -6,7 +6,7 @@ execute_process(
 )
 
 add_library(egold INTERFACE)
-target_sources(egold INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/sio.c)
+target_sources(egold INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/sio.c ${CMAKE_CURRENT_SOURCE_DIR}/wdt.c)
 target_link_libraries(egold INTERFACE printf ${c166_builtins})
 target_include_directories(egold INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 

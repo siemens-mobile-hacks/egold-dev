@@ -26,7 +26,7 @@ const image = Buffer.alloc(257);
 image[256] = 0x42;
 
 test("retry sync, send LEN8 and LEN16 frames, preserve immediate test output", async () => {
-	const port = serial(-1, 0xa0, 0xa5, 0xa6, 0xa5, 0x41, 0x0a, 4, 1);
+	const port = serial(-1, 0xa0, 0xa5, 0xa6, 0xa5, 0x41, 0x0a, 0);
 	await upload(port, loader, image);
 	assert.deepEqual(port.packets, ["55", "55", "04a55aa5a5ff", "0101" + "00".repeat(256) + "4242"]);
 	const output: Buffer[] = [];
@@ -41,7 +41,7 @@ test("do not transmit application when RAM initialization fails", async () => {
 });
 
 test("reject truncated test result and corrupted application", async () => {
-	await assert.rejects(readTest(serial(4), () => {}), /test status/);
+	await assert.rejects(readTest(serial(...Buffer.from("1..1\n")), () => {}), /timed out/);
 	await assert.rejects(upload(serial(0xa0, 0xa5, 0xa6, 0x5a), loader, image), /checksum/);
 });
 
@@ -89,13 +89,25 @@ test("release ignition on serial failure", async () => {
 	assert.deepEqual(port.signals.at(-1), { dtr: false });
 });
 
-test("require consistent TAP and exit status", async () => {
-	const tap = "TAP version 13\r\n1..1\r\nok 1 - startup\r\n";
+test("require consecutive TAP results, one complete plan and a final PASS before NUL", async () => {
+	const tap = "TAP version 13\r\n# suite\r\nok 1 - check\r\nok 2 - optional # SKIP absent\r\n1..2\r\n";
+	const pass = "# result: PASS (0 failed)\n";
+	const run = (text: string) => readTest(serial(...Buffer.from(text), 0), () => {});
 	const lines: Buffer[] = [];
-	assert.equal(await readTest(serial(...Buffer.from(tap), 4, 0), line => lines.push(line)), 0);
-	assert.equal(Buffer.concat(lines).toString(), tap);
-	for (const text of ["", "1..2\nok 1\n", "1..1\nnot ok 1\n", "1..1\nok 1\nBail out!"]) {
-		const port = serial(...Buffer.from(text), 4, 0);
-		await assert.rejects(readTest(port, () => {}), /TAP/);
+	const port = serial(...Buffer.from(tap + pass), 0);
+	assert.equal(await readTest(port, line => lines.push(line)), 0);
+	assert.equal(Buffer.concat(lines).toString(), tap + pass);
+	assert.equal(await run(tap), 1);
+	assert.equal(await run(tap + "# result: FAIL (1 failed)\n"), 1);
+	assert.equal(await run(tap + pass + "\x04"), 1);
+	for (const text of [
+		tap.replace("ok 2", "ok 1"),
+		tap.replace("ok 1", "ok 2"),
+		tap.replace("ok 1", "not ok 1"),
+		tap.replace("1..2", "1..3"),
+		tap + "1..2\n",
+		tap + "Bail out!\n",
+	]) {
+		await assert.rejects(run(text + pass), /TAP/);
 	}
 });

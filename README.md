@@ -2,9 +2,8 @@
 
 Experimental C60 Test point boot via ASC0 at 115200 8N1. The phone must
 already accept the normal Mask ROM RAM loader. No flash programming is involved.
-The bus settings and RAM probe follow the C60 Freia loader. The startup and printf-output
-tests passed on hardware. The loader sets P4.1 high and omits the periodic
-T3 handler used by Freia. Long-term power retention is unverified.
+The bus settings and RAM probe follow the C60 Freia loader. The loader
+and applications share timer T3 to keep the external watchdog running.
 
 ## Build and run
 
@@ -27,12 +26,60 @@ implement int main(void), then run ./boot.sh -d DEVICE path/to/name.bin.
 This streams raw UART output until interrupted. Use --loader FILE to override
 build/loaders/ramloader.bin.
 
-For a test, add add_unit_test(name sources...) in unit/CMakeLists.txt.
-Implement int test_main(void), emit TAP through sio_puts and return zero
-on success. The test wrapper sends EOT (04) followed by status 00 or 01.
-The --test reader forwards complete lines to stdout. Success requires
-status 00, a single flat TAP plan (1..N), N passing results and no failing
-results or bailouts. Ten seconds of silence cause a timeout.
+## Unit tests
+
+Register a test with `add_peripheral_test(name sources...)` in
+`unit/CMakeLists.txt`. Each test owns main and returns test_finish().
+
+```c
+#include "test.h"
+
+static volatile uint16_t cleared;
+
+int main(void) {
+	test_start("RAM startup");
+	test_eq_u32("startup clears BSS", 0, cleared);
+	return test_finish();
+}
+```
+
+Use test_category for headings, test_check for conditions, test_eq_u32 for
+registers and test_eq_memory for byte comparisons. test_skip counts as a
+skipped assertion. test_check_invariant reports only failures.
+
+Like the PMB887x BSP, test_finish prints the TAP plan, a result line and a
+NUL terminator. The --test reader requires results numbered consecutively
+from 1, exactly one matching plan, no failures or bailouts and a final
+`# result: PASS (0 failed)`. Rebuild older EOT-based tests before use.
+Ten seconds of silence cause a host timeout.
+
+## External watchdog
+
+The C60 D0950 requires alternating WDOG edges. The first rising edge starts
+monitoring. The next edge must follow T1 (up to 400 ms) and precede T2
+(at least 2600 ms). See Siemens A60/A62/A65/C60/C61/MC60 level 2.5
+service manual V2.1, page 38, and the C60 diagram set, pages 6 and 8.
+
+The loader starts T3 and toggles WA_DOG about once per second, including
+while waiting for UART data. If a transfer is abandoned, the phone remains
+powered until the loader exits or power is removed. The application
+inherits the pin level and elapsed ticks.
+Do not reset T3 or change its clock while using this driver. It polls T3
+without enabling interrupts. It assumes the boot clock (~25391 ticks/s).
+
+Standalone applications call wdt_init() once and wdt_serve() frequently
+from the main loop, including long waits. The default interval is 550 ms.
+wdt_init_custom(ms) and wdt_set_interval(ms) clamp to 500–2000 ms.
+wdt_get_elapsed_us() measures time since the last edge within one T3
+period (~2.58 s). wdt_set_max_execution_time(ms) converts the deadline
+to timer ticks once. Zero removes the software deadline. Stopping service
+lets the power controller turn off the phone.
+
+test_start initializes the driver. Assertions and categories refresh a
+three-second service deadline. Call wdt_serve() while polling hardware
+and test_watchdog_reset() when a long test makes progress. A stalled test
+must not renew its own deadline indefinitely. Run the watchdog test with
+`./unit/run.sh wdt -d /dev/ttyUSB1`.
 
 ## Memory and wire protocol
 

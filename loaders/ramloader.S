@@ -1,3 +1,5 @@
+#include "../lib/egold.h"
+
 	.equ PCL_10, 0xf134
 	.equ PCL_11, 0xf136
 	.equ FLASHIN, 0xf13e
@@ -7,8 +9,6 @@
 	.equ ADDRSEL1, 0xfe18
 	.equ ADDRSEL2, 0xfe1a
 	.equ SYSCON, 0xff12
-	.equ P4, 0xe4
-	.equ DP4, 0xe5
 	.equ S0TIC, 0xb6
 	.equ S0RIC, 0xb7
 	.equ S0TBUF, 0xfeb0
@@ -26,10 +26,8 @@ _start:
 	mov dpp2, #2
 	mov r1, #0x05ae
 	mov BUSCON0, r1
-	mov BUSCON2, r1
 	mov r2, #7
-	mov ADDRSEL2, r2
-	mov r1, #0xd802
+	mov r1, #0x9802
 	mov PCL_10, r1
 	mov r1, #0x0802
 	mov PCL_11, r1
@@ -37,32 +35,31 @@ _start:
 	mov SYSCON, r1
 	mov r1, #0x66
 	mov FLASHIN, r1
-	bset P4.1
-	bset DP4.1
+	bset WA_DOG_BIT
+	bset WA_DOG_DIR_BIT
 
 	mov r1, #0x04bd
-	mov r3, #0
-	mov BUSCON2, r3
-	mov ADDRSEL2, r3
+	mov r7, #0
+	mov BUSCON2, r7
+	mov ADDRSEL2, r7
 	mov BUSCON1, r1
 	mov ADDRSEL1, r2
-	mov r4, #0x9802
-	mov PCL_10, r4
+	mov r0, #0x0200
 	mov r4, #0x5aa5
-	mov 0x0200, r4
-	mov 0x0210, r3
-	cmp r4, 0x0200
+	callr .Lprobe
 	jmpr cc_z, .Lready
-	mov BUSCON1, r3
-	mov ADDRSEL1, r3
+	mov BUSCON1, r7
+	mov ADDRSEL1, r7
 	mov BUSCON2, r1
 	mov ADDRSEL2, r2
-	mov 0x0200, r4
-	mov 0x0210, r3
-	cmp r4, 0x0200
+	callr .Lprobe
 	jmpr cc_nz, .Lerror
 
 .Lready:
+	mov T3_ADDR, r7
+	mov r1, #T3_RUN_DIV1024
+	mov T3CON_ADDR, r1
+	mov r6, #T3_TICKS_PER_SECOND
 	mov r3, #0xa6
 	callr .Lsend
 	callr .Lrecv
@@ -73,13 +70,11 @@ _start:
 	jmpr cc_z, .Lerror
 	cmp r2, #0xae00
 	jmpr cc_ugt, .Lerror
-	mov r4, #0x0200
 	movb rl5, #0
 .Lcopy:
 	callr .Lrecv
-	movb [r4], rl3
-	xorb rl5, rl3
-	add r4, #1
+	movb [r0], rl3
+	xorb rl5, [r0+]
 	sub r2, #1
 	jmpr cc_nz, .Lcopy
 	callr .Lrecv
@@ -100,7 +95,17 @@ _start:
 	jnb S0TIC.7, .Lwait
 	ret
 .Lrecv:
+	cmp r6, T3_ADDR
+	jmpr cc_ugt, .Lpoll
+	bmovn WA_DOG_BIT, WA_DOG_BIT
+	mov T3_ADDR, r7
+.Lpoll:
 	jnb S0RIC.7, .Lrecv
 	bclr S0RIC.7
 	movbz r3, S0RBUF
+	ret
+.Lprobe:
+	mov [r0], r4
+	mov 0x0210, r7
+	cmp r4, [r0]
 	ret

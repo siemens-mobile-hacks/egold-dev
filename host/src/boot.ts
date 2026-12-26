@@ -75,41 +75,41 @@ export async function readTest(port: Pick<AsyncSerialPort, "readByte">, output: 
 	let planned: number | undefined;
 	let passed = 0;
 	let failed = false;
+	let lastLine = "";
 	for (;;) {
 		const byte = await port.readByte(10000);
 		if (byte < 0)
 			throw new Error("Test output timed out");
-		if (byte === 4 && !bytes.length)
+		if (byte === 0)
 			break;
-		if (byte !== 4) {
-			bytes.push(byte);
-			if (byte !== 10)
-				continue;
-		}
+		bytes.push(byte);
+		if (byte !== 10)
+			continue;
 
 		const line = Buffer.from(bytes);
 		bytes.length = 0;
 		output(line);
-		const text = line.toString().trim();
-		const plan = /^1\.\.(\d+)(?:\s*#.*)?$/.exec(text);
+		lastLine = line.toString().trim();
+		const plan = /^1\.\.(\d+)$/.exec(lastLine);
+		const result = /^ok\s+(\d+)(?:\s|$)/.exec(lastLine);
 		if (plan) {
 			if (planned !== undefined)
 				failed = true;
 			planned = Number(plan[1]);
-		} else if (/^ok\b/.test(text)) {
+		} else if (result) {
 			passed++;
-		} else if (/^(not ok\b|Bail out!)/.test(text)) {
+			if (Number(result[1]) !== passed)
+				failed = true;
+		} else if (/^(ok\b|not ok\b|Bail out!|1\.\.|# result: FAIL)/.test(lastLine)) {
 			failed = true;
 		}
-		if (byte === 4)
-			break;
 	}
-	const status = await port.readByte(1000);
-	if (status !== 0 && status !== 1)
-		throw new Error("Missing or invalid test status");
-	if (!status && (failed || passed !== planned))
-		throw new Error("Failed or incomplete TAP output despite successful exit status");
-	return status;
+
+	if (bytes.length || lastLine !== "# result: PASS (0 failed)")
+		return 1;
+	if (failed || passed !== planned)
+		throw new Error("Failed or incomplete TAP output despite PASS");
+	return 0;
 }
 
 async function main() {
