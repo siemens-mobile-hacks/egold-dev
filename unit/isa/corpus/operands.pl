@@ -10,7 +10,7 @@ group("Odd word address");
 for my $opcode ("0xF482", "0xF492", "0xF4A2", "0xF4B2") { # CMPI1, CMPI2, CMPD1, CMPD2 R4, 3FF9
 	combine(".word $opcode, 0x3FF9\n\tnop\n\tnop", vary(r4 => [0x1234, 0x7FFF, 0xF000], ext4 => [0x4000, 0xC000]));
 }
-for my $opcode ("0x84C5", "0x94C5", "0x84D5", "0x94D5") { # MOVBZ, MOVBS 3FF9, RL4 and RH4
+for my $opcode ("0xF8C5", "0xF9C5", "0xF8D5", "0xF9D5") { # MOVBZ, MOVBS 3FF9, RL4 and RH4
 	combine(".word $opcode, 0x3FF9\n\tnop\n\tnop", vary(r4 => [0x7F80, 0x807F]));
 }
 
