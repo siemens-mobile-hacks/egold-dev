@@ -67,6 +67,24 @@ _stack_sequence_\name:
 
 	stack_sequence unlocked, nop
 	stack_sequence atomic_4, atomic #4
+	stack_sequence extr, extr #4
+	stack_sequence extp, extp #0, #4
+	stack_sequence exts, exts #0, #4
+
+// The timer wakes the core up.
+	.macro idle_sequence name, lock:vararg
+	.globl _idle_sequence_\name
+_idle_sequence_\name:
+	mov r4, #0
+	nop
+	\lock
+	idle
+	count_instructions
+	rets
+	.endm
+
+	idle_sequence unlocked, nop
+	idle_sequence atomic_4, atomic #4
 
 // The interrupted sequence keeps its count in R4.
 	.globl _count_at_interrupt

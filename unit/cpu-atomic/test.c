@@ -7,6 +7,9 @@
 #define PEC_CHANNEL_0 (ITC_IC_IE | (14 << ITC_IC_ILVL_SHIFT))
 // R4 of the register bank of start.S.
 #define R4_ADDRESS 0xFB08
+// 5 ms of T4 with the divider 8.
+#define IDLE_T4_TICKS 16250
+#define IDLE_US 5000
 
 struct sequence_case {
 	const char *name;
@@ -33,6 +36,11 @@ void sequence_reserved_11(void);
 void sequence_nested(void);
 void stack_sequence_unlocked(void);
 void stack_sequence_atomic_4(void);
+void stack_sequence_extr(void);
+void stack_sequence_extp(void);
+void stack_sequence_exts(void);
+void idle_sequence_unlocked(void);
+void idle_sequence_atomic_4(void);
 
 static const struct sequence_case SEQUENCE_CASES[] = {
 	{ "no lock", sequence_unlocked, 1 },
@@ -96,6 +104,33 @@ static void test_stack_trap(void) {
 	test_eq_u32("without a lock the trap comes right after the PUSH", 0,
 		count_before_stack_trap(stack_sequence_unlocked));
 	test_eq_u32("ATOMIC #4 delays the trap to its end", 3, count_before_stack_trap(stack_sequence_atomic_4));
+	test_eq_u32("EXTR #4 delays the trap to its end", 3, count_before_stack_trap(stack_sequence_extr));
+	test_eq_u32("EXTP #4 delays the trap to its end", 3, count_before_stack_trap(stack_sequence_extp));
+	test_eq_u32("EXTS #4 delays the trap to its end", 3, count_before_stack_trap(stack_sequence_exts));
+}
+
+static void test_idle_sequence(const char *name, void (*run)(void), uint16_t expected_count) {
+	interrupted_count = NO_INTERRUPT;
+	GPT_T4 = -IDLE_T4_TICKS;
+	CORE_PSW |= CORE_PSW_IEN;
+	test_settle();
+	stopwatch_t start = stopwatch_get();
+	GPT_T4CON = GPT_T4CON_T4R;
+	run();
+	uint32_t elapsed_us = stopwatch_elapsed_us(start);
+	CORE_PSW &= ~CORE_PSW_IEN;
+	GPT_T4CON = 0;
+	test_eq_u32(name, expected_count, interrupted_count);
+	test_check("the core sleeps until the request", elapsed_us >= IDLE_US * 98UL / 100);
+}
+
+static void test_idle(void) {
+	test_category("Instructions between IDLE and the interrupt");
+	irq_set_handler(GPT_T4_IRQ, count_at_interrupt);
+	IRQ_CONTROL(GPT_T4_IRQ) = ITC_IC_IE | (5 << ITC_IC_ILVL_SHIFT);
+	test_idle_sequence("no lock", idle_sequence_unlocked, 0);
+	test_idle_sequence("IDLE in ATOMIC #4", idle_sequence_atomic_4, 3);
+	IRQ_CONTROL(GPT_T4_IRQ) = 0;
 }
 
 int main(void) {
@@ -104,5 +139,6 @@ int main(void) {
 	test_interrupts();
 	test_pec();
 	test_stack_trap();
+	test_idle();
 	return test_finish();
 }

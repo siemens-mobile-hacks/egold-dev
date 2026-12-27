@@ -166,21 +166,21 @@ _isa_interrupted_\delay:
 	interrupted_division 3
 	interrupted_division 4
 
-// The handler uses the multiplier itself, as the manual describes.
+// The handler uses the multiplier itself. A write of MDL or MDH changes MDC, so MDC is the last one.
 	.globl _isa_divide_interrupt
 _isa_divide_interrupt:
 	mov [-r0], r4
 	mov r4, CORE_PSW
 	extp #pag(_isa_interrupt_psw), #1
 	mov pof(_isa_interrupt_psw), r4
+	push mdc
 	push mdh
 	push mdl
-	push mdc
 	mov mdc, #0
 	mov r4, #0x1234
 	mulu r4, r4
-	pop mdc
 	pop mdl
 	pop mdh
+	pop mdc
 	mov r4, [r0+]
 	reti
