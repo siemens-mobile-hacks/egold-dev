@@ -1,3 +1,4 @@
+#include "irq.h"
 #include "printf.h"
 #include "test.h"
 
@@ -15,6 +16,7 @@ struct access_case {
 };
 
 static volatile uint16_t __huge external_ram;
+static volatile uint16_t trap_flags;
 
 uint16_t mdl_movb_register(uint8_t operand);
 uint16_t mdl_movb_immediate(void);
@@ -29,6 +31,13 @@ static const struct access_case ACCESS_CASES[] = {
 	{ "ESFR XADRS4", (uint16_t) &XBUS_XADRS1_3, 0x0056, 0x5600 },
 	{ "X-Bus RAM", XBUS_RAM, 0x5656, 0x5656 },
 };
+
+static volatile uint16_t __sfr *const ODD_WORD_REGISTERS[] = { &CORE_MDL, &GPT_T2, &GPT_CAPREL };
+
+__attribute__((interrupt(TRAP_CLASS_B))) static void handle_class_b(void) {
+	trap_flags = CORE_TFR;
+	CORE_TFR = 0;
+}
 
 static void test_width(const struct access_case *access) {
 	uint32_t address = access->address;
@@ -47,6 +56,29 @@ static void test_width(const struct access_case *access) {
 	test_eq_u32("byte reads", 0x1234, (high << 8) | low);
 	test_eq_u32("word after a write of the low byte", access->after_low_byte, after_low_byte);
 	test_eq_u32("word after a write of the high byte", access->after_high_byte, after_high_byte);
+}
+
+static void test_odd_words(void) {
+	test_category("Word access to an odd SFR address");
+	irq_set_handler(TRAP_CLASS_B, handle_class_b);
+	for (unsigned int index = 0; index < ARRAY_SIZE(ODD_WORD_REGISTERS); index++) {
+		uint32_t address = (uint16_t) ODD_WORD_REGISTERS[index];
+		WORD(address) = 0x1234;
+		trap_flags = 0;
+		uint16_t read = WORD(address + 1);
+		test_settle();
+		uint16_t read_flags = trap_flags;
+		trap_flags = 0;
+		WORD(address + 1) = 0x5678;
+		test_settle();
+		uint16_t written = WORD(address);
+		printf("# SFR %04lX\n", address);
+		test_eq_u32("the read does not call a trap", 0, read_flags);
+		test_eq_u32("the read returns the high byte", 0x0012, read);
+		test_eq_u32("the write calls the class B trap", CORE_TFR_ILLOPA, trap_flags);
+		test_eq_u32("the whole word is written", 0x5678, written);
+	}
+	test_install_trap_handlers();
 }
 
 static void test_register_forms(void) {
@@ -68,5 +100,6 @@ int main(void) {
 	XBUS_XBCON1_2 = saved_control;
 	XBUS_XADRS1_2 = saved_address;
 	test_register_forms();
+	test_odd_words();
 	return test_finish();
 }

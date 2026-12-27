@@ -390,6 +390,21 @@ static void test_odd_address(void) {
 	test_eq_u32("the word is written to the even address", source[0], written);
 }
 
+static uint16_t transfer_byte_to_capture(uint16_t byte) {
+	prepare_channel(0, 0);
+	source[0] = 0xAB56;
+	GPT_CAPREL = 0x1234;
+	configure_channel(0, (uint32_t) source, (uint16_t) &GPT_CAPREL + byte, PEC_PECC0__BWT | 2);
+	raise_request();
+	return GPT_CAPREL;
+}
+
+static void test_byte_to_register(void) {
+	test_category("Byte transfer to an SFR");
+	test_eq_u32("a write of the low byte clears the high byte", 0x0056, transfer_byte_to_capture(0));
+	test_eq_u32("a write of the high byte clears the low byte", 0x5600, transfer_byte_to_capture(1));
+}
+
 // Returns the clocks of TIMED_REQUESTS transfers.
 static uint16_t measure_transfers(uint32_t from, uint32_t to) {
 	prepare_channel(0, 0);
@@ -440,6 +455,7 @@ int main(void) {
 	test_linked_channels();
 	test_long_count();
 	test_odd_address();
+	test_byte_to_register();
 	test_cost();
 	test_core_level();
 	test_serial();
