@@ -88,7 +88,7 @@ An unexpected NMI, stack or class B trap prints `Bail out!` and stops: the test 
 A test may reset the chip once.
 Only a reset by the internal watchdog before `EINIT` keeps the power, so only such a test can restart. `SRST` and a reset after `EINIT` turn the phone off.
 The second upload always uses `ramloader`.
-`unit/run.sh` starts the tests of the internal watchdog with `ramloader-watchdog`, which leaves it running.
+`unit/run.sh` starts the tests of the internal watchdog and `cpu-protected` with `ramloader-watchdog`, which leaves it running.
 
 `unit/trace` finds the place where code hangs. `trace_start()` clears a record in the internal RAM and arms the watchdog.
 The code writes its step to `TRACE_STEP`, T4 records `IP`, `CSP`, `PSW` and `SP` after 10 ms, and `trace_print()` shows them after the restart.
