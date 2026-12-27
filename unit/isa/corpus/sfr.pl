@@ -133,4 +133,74 @@ for my $jump (qw(jb jnb jbc jnbs)) {
 		vary(r8 => [0x00, 0x02], r9 => [0x00, 0x02], r11 => [0]));
 }
 
+# MOV reg, Rn is a write to a memory address, so only the other forms are here.
+# R7 counts the instructions after the write.
+use constant COUNT => "\n\tadd r7, #1" x 4;
+
+group("PSW through its address");
+for my $write ("mov [r3], r5", "mov [-r4], r5", "mov [r3], [r6]", "mov [r3], 0x3FF8", "mov [r3 + #0], r5") {
+	for my $delay ("", "\n\tnop") {
+		combine("mov r3, #CORE_PSW\n\tmov r4, #CORE_PSW + 2\n\tmov r6, #0x3FF8\n\t$write$delay\n\taddc r8, r9\n\tmov r10, psw",
+			map { { r5 => $_, ext4 => $_, psw => $_ ^ 0x1F } } 0x0000, 0x001F, 0x500A);
+	}
+}
+for my $write ("add CORE_PSW, r5", "or CORE_PSW, r5", "xor CORE_PSW, r5", "and CORE_PSW, r5", "sub CORE_PSW, r5") {
+	add_case("$write\n\tmov r6, psw\n\taddc r8, r9\n\tmov r10, psw", r5 => $_, psw => 0x001F) for 0x0000, 0x0005, 0x001F;
+}
+for my $write (map { ("$_ CORE_PSW, rl5", "$_ CORE_PSW + 1, rh5") } qw(movb addb orb xorb andb)) {
+	add_case("$write\n\tmov r6, psw\n\taddc r8, r9\n\tmov r10, psw", r5 => $_, psw => 0x500A) for 0x0000, 0x1005;
+}
+
+group("CP through its address");
+for my $count (0 .. 3) {
+	my $delay = "\n\tnop" x $count;
+	add_case("mov r3, #CORE_CP\n\tmov r5, #0xFA20\n\tmov [r3], r5$delay\n\tmov r4, r6\n\tmov r7, r8\n\tmov r9, r10");
+	add_case("mov r5, #0x20\n\tadd CORE_CP, r5$delay\n\tmov r4, r6\n\tmov r7, r8\n\tmov r9, r10");
+}
+
+group("DPP0 through its address");
+for my $count (0 .. 2) {
+	my $delay = "\n\tnop" x $count;
+	my $prepare = "extp #0x78, #1\n\tmov 0x3FF8, r9\n\t";
+	my $reads = "$delay\n\tmov r4, 0x3FF8\n\tmov r6, 0x3FF8";
+	add_case("${prepare}mov r3, #CORE_DPP0\n\tmov [r3], r5$reads", r5 => 0x78);
+	add_case("${prepare}add CORE_DPP0, r5$reads", r5 => 1);
+}
+
+group("SP through its address");
+for my $next ("push r4", "pop r4", "mov r4, sp", "nop\n\tpush r4") {
+	add_case("mov r3, #CORE_SP\n\tmov [r3], r5\n\t$next", r5 => 0xFD58);
+	add_case("sub CORE_SP, r5\n\t$next", r5 => 4);
+}
+
+group("Stack limits through the address of SP");
+for my $entry (["stkov", 0xFD5C], ["stkun", 0xFD64]) {
+	my ($limit, $value) = @$entry;
+	my $prepare = "mov r3, #CORE_SP\n\tmov $limit, r8\n\tnop\n\tnop\n\t";
+	add_case($prepare."mov [r3], r5".COUNT, r5 => $value, r7 => 0, r8 => 0xFD60);
+	add_case($prepare."mov CORE_SP, r5".COUNT, r5 => $value, r7 => 0, r8 => 0xFD60);
+	add_case($prepare."add CORE_SP, r5".COUNT, r5 => $value - 0xFD60, r7 => 0, r8 => 0xFD60);
+}
+
+group("Stack limits through their addresses");
+for my $entry (["CORE_STKOV", 0xFD62, "push r4"], ["CORE_STKOV", 0xFD60, "push r4"],
+		["CORE_STKUN", 0xFD5E, "pop r4"], ["CORE_STKUN", 0xFD60, "pop r4"]) {
+	my ($limit, $value, $access) = @$entry;
+	add_case("mov r3, #$limit\n\tmov [r3], r5\n\t$_".COUNT, r5 => $value, r7 => 0) for "nop", $access;
+}
+
+group("TFR through its address");
+for my $flag (0x0080, 0x2000, 0x4000) {
+	add_case("mov r3, #CORE_TFR\n\tmov [r3], r5".COUNT, r5 => $flag, r7 => 0);
+	add_case("or CORE_TFR, r5".COUNT, r5 => $flag, r7 => 0);
+	add_case("orb CORE_TFR, rl5".COUNT, r5 => $flag, r7 => 0);
+	add_case("orb CORE_TFR + 1, rh5".COUNT, r5 => $flag, r7 => 0);
+}
+
+group("MDC through its address");
+for my $value (0x0000, 0x0010) {
+	add_case("mov r3, #CORE_MDC\n\tmov [r3], r5\n\tmov r6, mdc\n\tand r6, #0x10", r5 => $value, mdc => $value ^ 0x10);
+	add_case("xorb CORE_MDC, rl5\n\tmov r6, mdc\n\tand r6, #0x10", r5 => $value, mdc => 0x10);
+}
+
 1;

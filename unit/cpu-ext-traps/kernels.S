@@ -191,6 +191,39 @@ _raise_two_traps:
 .Lraised:
 	rets
 
+// uint32_t scxt_with_two_traps(void): SCXT reads an odd address and pushes below STKOV.
+// Returns the loaded and the pushed word.
+	.globl _scxt_with_two_traps
+_scxt_with_two_traps:
+	mov r5, CORE_STKOV
+	mov r3, #sof(.Lafter_scxt)
+	mov r4, #SAVED_VALUE
+	mov r11, sp
+	mov CORE_STKOV, r11
+	nop
+	nop
+	scxt r4, SHARED_WORD + 1
+.Lafter_scxt:
+	nop
+	nop
+	nop
+	mov CORE_STKOV, r5
+	pop r5
+	mov sp, r11
+	nop
+	nop
+	rets
+
+// The class B handler after it needs the stack.
+	.globl _handle_scxt_overflow
+_handle_scxt_overflow:
+	mov r2, CORE_TFR
+	mov RESULT_FLAGS, r2
+	mov r2, #LOWEST_STKOV
+	mov CORE_STKOV, r2
+	bclr SFR_BIT(CORE_TFR, 14)
+	reti
+
 // uint32_t trap_NAME(void): the first two instructions of the trap handler are the reads.
 	.macro trap_case name, sequence:vararg
 	.globl _trap_\name

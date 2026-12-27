@@ -121,7 +121,7 @@ The opcode map prints only the words with another length or trap, or the hash of
 | `isa-move` | Moves, addressing, `DPP`, `EXTP`, `EXTS`, word accesses to odd addresses |
 | `isa-flow` | Jumps with all conditions and flags, calls and returns |
 | `isa-sequences` | Instruction pairs, `PSW`, `SP`, `CP` and `MDx` as operands, code that changes itself |
-| `isa-sfr` | Special registers as short operands and bits, with and without `EXTR`, `EXTPR` and `EXTSR` |
+| `isa-sfr` | Special registers as short operands and bits, with and without `EXTR`, `EXTPR` and `EXTSR`, and through their addresses |
 | `isa-stack` | `STKOV` and `STKUN` limits for every instruction that moves `SP`, special registers on the stack |
 | `isa-operands` | Odd addresses, pointers at the end of a segment, 1000 divisions without an overflow |
 | `isa-adjacent` | Jumps right after a write of `PSW`, jumps and calls inside of `EXT*`, changing code, register bank in the bit-addressable memory |

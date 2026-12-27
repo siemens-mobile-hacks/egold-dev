@@ -87,10 +87,12 @@ _switch_with_scxt:
 	rets
 
 // uint16_t push_marks(uint16_t stack_size, uint16_t sp): pushes 3 marks with another STKSZ and returns the new SP.
+// The physical stack of 128 words ends in R0 and R1 of the bank at FB00, so the kernel keeps a copy of both.
 	.globl _push_marks
 _push_marks:
-	mov r1, CORE_SYSCON
-	mov r2, r1
+	mov r15, r0
+	mov r14, CORE_SYSCON
+	mov r2, r14
 	and r2, #0xffff - CORE_SYSCON_STKSZ
 	or r2, r12
 	mov r3, sp
@@ -111,14 +113,16 @@ _push_marks:
 	push r10
 	nop
 	mov r4, sp
-	mov CORE_SYSCON, r1
+	mov CORE_SYSCON, r14
 	nop
 	nop
 	mov sp, r3
 	nop
 	nop
 	mov CORE_STKOV, r5
-	nop
+	mov PUSHED_R0, r0
+	mov PUSHED_R1, r1
+	mov r0, r15
 	rets
 
 // uint16_t read_over_64k(void): reads the word at FFFE + 1104.

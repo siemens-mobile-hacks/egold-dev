@@ -17,3 +17,5 @@
 #define RESULT_WORDS 5
 
 #define TEST_TRAP 78
+#define LOWEST_STKOV 0xF600
+#define SAVED_VALUE 0x7654

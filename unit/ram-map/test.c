@@ -170,11 +170,13 @@ static void test_switches(void) {
 		uint16_t on = WORD(location->address);
 		uint16_t without_romen = read_with_syscon(syscon & ~CORE_SYSCON_ROMEN, location->address);
 		uint16_t without_roms1 = read_with_syscon(syscon & ~CORE_SYSCON_ROMS1, location->address);
+		uint16_t without_both = read_with_syscon(syscon & ~(CORE_SYSCON_ROMEN | CORE_SYSCON_ROMS1), location->address);
 		test_category(location->name);
 		test_check(location->is_external ? "is external" : "is internal", (on == 0x2222) == location->is_external);
 		test_eq_u32("ROMEN=0 shows the external RAM", 0x2222, without_romen);
 		test_check(location->is_external_without_roms1 ? "is external with ROMS1=0" : "is internal with ROMS1=0",
 			(without_roms1 == 0x2222) == location->is_external_without_roms1);
+		test_eq_u32("ROMEN=0 with ROMS1=0 shows the external RAM", 0x2222, without_both);
 	}
 
 	test_category("Writes with other settings");

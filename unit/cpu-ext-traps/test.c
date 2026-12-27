@@ -31,6 +31,8 @@ void raise_undefined_opcode(void);
 void finish_handler(void);
 void raise_two_traps(void);
 void handle_request(void);
+uint32_t scxt_with_two_traps(void);
+void handle_scxt_overflow(void);
 void handle_class_b(void);
 void handle_class_b_without_reads(void);
 void handle_stack_overflow(void);
@@ -131,6 +133,18 @@ static void test_two_traps(void) {
 	test_eq_u32("the class B handler runs once after it", 1, RESULT(RESULT_RUNS));
 }
 
+static void test_scxt(void) {
+	test_category("SCXT with an odd address and a stack overflow");
+	clear_results();
+	irq_set_handler(TRAP_STACK_OVERFLOW, handle_scxt_overflow);
+	irq_set_handler(TRAP_CLASS_B, handle_class_b_without_reads);
+	uint32_t words = scxt_with_two_traps();
+	test_eq_u32("both flags are set in the class A handler", CORE_TFR_STKOF | CORE_TFR_ILLOPA, RESULT(RESULT_FLAGS));
+	test_eq_u32("the class B handler runs once", 1, RESULT(RESULT_RUNS));
+	test_eq_u32("the register takes the word", SHARED_VALUE, (uint16_t) words);
+	test_eq_u32("the old value is on the stack", SAVED_VALUE, (uint16_t) (words >> 16));
+}
+
 static void test_software_trap(void) {
 	test_category("TRAP does not end a sequence");
 	irq_set_handler(TEST_TRAP, handle_trap_with_memory);
@@ -172,6 +186,7 @@ int main(void) {
 		test_fault(&FAULT_CASES[index]);
 	test_locked_requests();
 	test_two_traps();
+	test_scxt();
 	test_software_trap();
 	test_unfinished_handler();
 

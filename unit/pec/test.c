@@ -17,6 +17,7 @@
 #define T6_CLOCKS 2
 #define INTERNAL_RAM 0xF700UL
 #define EXTERNAL_RAM 0x60000UL
+#define WORD(address) (*(volatile uint16_t __huge *) (address))
 // T4 overflows after 10 ms and T5 after 40 ms.
 #define IDLE_PRESCALER 3
 #define T4_TICKS 4063
@@ -28,6 +29,22 @@
 #define SERIAL_CHARACTER_TICKS (10 * 16 * (SERIAL_RELOAD + 1) * 2 / STOPWATCH_DIVIDER)
 
 uint16_t time_requests(void);
+
+struct odd_case {
+	const char *name;
+	uint32_t address;
+	uint16_t read_trap;
+	uint16_t read;
+	uint16_t written;
+};
+
+// The source of an odd destination has the word 1102.
+static const struct odd_case ODD_CASES[] = {
+	{ "on-chip SRAM", SEGMENT_START, CORE_TFR_ILLOPA, 0x0012, 0x1102 },
+	{ "external RAM", EXTERNAL_RAM, CORE_TFR_ILLOPA, 0x0012, 0x1134 },
+	{ "internal RAM", INTERNAL_RAM, CORE_TFR_ILLOPA, 0x0012, 0x1102 },
+	{ "SFR CAPREL", (uint16_t) &GPT_CAPREL, 0, 0x0012, 0x1102 },
+};
 
 static volatile uint16_t __huge source[WORDS];
 static volatile uint16_t __huge destination[WORDS];
@@ -369,25 +386,34 @@ static void test_core_level(void) {
 	test_eq_u32("the core level 0 releases it", 0x1102, destination[0]);
 }
 
-static uint16_t get_trap_flags(uint16_t source_offset, uint16_t destination_offset) {
+static void copy_with_trap(uint32_t from, uint32_t to) {
 	trap_flags = 0;
 	prepare_channel(0, 1);
-	PEC_POINTERS[0].source += source_offset;
-	PEC_POINTERS[0].destination += destination_offset;
+	configure_channel(0, from, to, 1);
 	raise_request();
-	return trap_flags;
 }
 
 static void test_odd_address(void) {
-	test_category("Word at an odd address");
 	irq_set_handler(TRAP_CLASS_B, handle_class_b);
-	uint16_t odd_source = get_trap_flags(1, 0);
-	uint16_t odd_destination = get_trap_flags(0, 1);
-	uint16_t written = destination[0];
+	for (unsigned int index = 0; index < ARRAY_SIZE(ODD_CASES); index++) {
+		const struct odd_case *memory = &ODD_CASES[index];
+		test_category("Word at an odd address");
+		printf("# %s\n", memory->name);
+		uint16_t saved = WORD(memory->address);
+		WORD(memory->address) = 0x1234;
+		copy_with_trap(memory->address + 1, (uint32_t) destination);
+		uint16_t read_flags = trap_flags;
+		uint16_t read = destination[0];
+		WORD(memory->address) = 0x1234;
+		copy_with_trap((uint32_t) source, memory->address + 1);
+		uint16_t written = WORD(memory->address);
+		WORD(memory->address) = saved;
+		test_eq_u32("the trap of an odd source", memory->read_trap, read_flags);
+		test_eq_u32("the word of an odd source", memory->read, read);
+		test_eq_u32("the trap of an odd destination", CORE_TFR_ILLOPA, trap_flags);
+		test_eq_u32("the word at an odd destination", memory->written, written);
+	}
 	test_install_trap_handlers();
-	test_eq_u32("an odd source calls the class B trap", CORE_TFR_ILLOPA, odd_source);
-	test_eq_u32("an odd destination calls the class B trap", CORE_TFR_ILLOPA, odd_destination);
-	test_eq_u32("the word is written to the even address", source[0], written);
 }
 
 static uint16_t transfer_byte_to_capture(uint16_t byte) {

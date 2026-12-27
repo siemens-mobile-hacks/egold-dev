@@ -33,6 +33,8 @@ void set_lowest_bit(void);
 static const struct stack_case STACK_CASES[] = {
 	{ "32 words", CORE_SYSCON_STKSZ_WORDS32, 0xFBC4, { 0xFBC2, 0xFBC0, 0xFBFE } },
 	{ "64 words", CORE_SYSCON_STKSZ_WORDS64, 0xFB84, { 0xFB82, 0xFB80, 0xFBFE } },
+	{ "128 words", CORE_SYSCON_STKSZ_WORDS128, 0xFB04, { PUSHED_R1, PUSHED_R0, 0xFBFE } },
+	{ "256 words", CORE_SYSCON_STKSZ_WORDS256, 0xFA04, { 0xFA02, 0xFA00, 0xFBFE } },
 	{ "512 words", CORE_SYSCON_STKSZ_WORDS512, 0xFC04, { 0xF802, 0xF800, 0xFBFE } },
 	{ "linear", CORE_SYSCON_STKSZ_LINEAR, 0xFC04, { 0xFC02, 0xFC00, 0xFBFE } },
 	{ "32 words, SP outside the physical stack", CORE_SYSCON_STKSZ_WORDS32, 0xFC04, { 0xFBC2, 0xFBC0, 0xFBFE } },
