@@ -163,8 +163,7 @@ sub write_corpus {
 
 	open my $output, ">", $file or die "open($file): $!";
 	print $output "#define ISA_CORPUS_HASH 0x$hash\n\n";
-	print $output "\t.section .text.isa,\"ax\",\@progbits\n$code_text\n";
-	print $output "\t.section .rodata.isa,\"a\",\@progbits\n";
+	print $output "\t.section .huge_data,\"a\",\@progbits\n$code_text\n";
 	print $output "\t.balign 2\n\t.globl _isa_group_count\n_isa_group_count:\n\t.word ".scalar(@groups)."\n";
 	print $output "\t.globl _isa_corpus_hash\n_isa_corpus_hash:\n\t.long ISA_CORPUS_HASH\n";
 	print $output "\t.globl _isa_base\n_isa_base:\n".words(@base_words);

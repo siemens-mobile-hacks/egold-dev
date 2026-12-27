@@ -71,6 +71,6 @@ my $tables = table("isa_base", @base)
 	.table("isa_opcode_second_words", @second_words);
 open my $file, ">", $output or die "open($output): $!";
 print $file "#define ISA_CORPUS_HASH 0x".substr(sha256_hex($tables), 0, 8)."\n\n";
-print $file "\t.section .rodata.isa,\"a\",\@progbits\n\t.balign 2\n$tables";
+print $file "\t.section .huge_data,\"a\",\@progbits\n\t.balign 2\n$tables";
 print $file "\t.globl _isa_corpus_hash\n_isa_corpus_hash:\n\t.long ISA_CORPUS_HASH\n";
 close $file;

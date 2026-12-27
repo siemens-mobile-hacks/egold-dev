@@ -124,6 +124,7 @@ The opcode map prints only the words with another length or trap, or the hash of
 | `isa-sfr` | Special registers as short operands and bits, with and without `EXTR`, `EXTPR` and `EXTSR` |
 | `isa-stack` | `STKOV` and `STKUN` limits for every instruction that moves `SP`, special registers on the stack |
 | `isa-operands` | Odd addresses, pointers at the end of a segment, 1000 divisions without an overflow |
+| `isa-adjacent` | Jumps right after a write of `PSW`, jumps and calls inside of `EXT*`, changing code, register bank in the bit-addressable memory |
 | `isa-random` | 1000 random sequences with memory, stack, page and segment overrides and subroutines |
 | `isa-opcode-map` | Every first word that is safe to run: its length or trap and a hash of the state |
 

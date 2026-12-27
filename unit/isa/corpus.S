@@ -8,7 +8,7 @@
 #define ISA_HAS_GOLDEN 1
 #endif
 
-	.section .rodata.isa,"a",@progbits
+	.section .huge_data,"a",@progbits
 	.balign 2
 	.globl _isa_golden, _isa_has_golden
 _isa_golden:
