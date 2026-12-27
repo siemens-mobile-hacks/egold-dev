@@ -1,3 +1,4 @@
+#include "egold.h"
 #include "layout.h"
 #include ISA_CORPUS_INCLUDE
 

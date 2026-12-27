@@ -24,6 +24,9 @@
 #define ISA_CODE_SEGMENT 0x1C
 #define ISA_TRAP_NUMBER 0x20
 
+// The operand "reg" of an instruction.
+#define SFR_REG(address) (((address) >> 1) & 0xFF)
+
 #ifndef __ASSEMBLER__
 #include <stdint.h>
 

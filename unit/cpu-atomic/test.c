@@ -28,6 +28,8 @@ void sequence_extp(void);
 void sequence_exts(void);
 void sequence_extpr(void);
 void sequence_extsr(void);
+void sequence_reserved_01(void);
+void sequence_reserved_11(void);
 void sequence_nested(void);
 void stack_sequence_unlocked(void);
 void stack_sequence_atomic_4(void);
@@ -43,6 +45,8 @@ static const struct sequence_case SEQUENCE_CASES[] = {
 	{ "EXTS #4", sequence_exts, 4 },
 	{ "EXTPR #4", sequence_extpr, 4 },
 	{ "EXTSR #4", sequence_extsr, 4 },
+	{ "D1 with the code 01", sequence_reserved_01, 1 },
+	{ "D1 with the code 11", sequence_reserved_11, 1 },
 	{ "ATOMIC #4 at the end of ATOMIC #4", sequence_nested, 7 },
 };
 

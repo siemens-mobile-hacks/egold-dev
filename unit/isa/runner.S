@@ -6,6 +6,8 @@
 #define C_DPP1 2
 #define C_DPP2 1
 #define C_DPP3 3
+#define C_STKOV 0xFC00
+#define C_STKUN 0xFDFE
 
 // The addresses in the page 3, the internal RAM.
 #define STATE (ISA_STATE_ADDRESS - 0xC000)
@@ -69,6 +71,8 @@ _isa_execute:
 	mov dpp1, #C_DPP1
 	mov dpp2, #C_DPP2
 	mov dpp3, #C_DPP3
+	mov stkov, #C_STKOV
+	mov stkun, #C_STKUN
 	nop
 	mov r4, CORE_TFR
 	mov r5, #\path

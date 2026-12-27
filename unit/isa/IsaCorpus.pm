@@ -5,7 +5,10 @@ use warnings;
 use Digest::SHA qw(sha256_hex);
 use Exporter qw(import);
 
-our @EXPORT = qw(group code add_case vary combine memory_word FLAGS EXT_POINTER BIT_POINTER);
+our @EXPORT = qw(
+	group code forward add_case vary combine memory_word FLAGS EXT_POINTER BIT_POINTER EXIT EXIT_TAKEN
+	random_number pick
+);
 
 # PSW: E, Z, V, C and N are the bits 4 to 0.
 use constant FLAGS => { n => 0x01, c => 0x02, v => 0x04, z => 0x08, e => 0x10, all => 0x1F };
@@ -14,6 +17,9 @@ use constant FLAGS => { n => 0x01, c => 0x02, v => 0x04, z => 0x08, e => 0x10, a
 # addresses 3FF0 to 400E. The bit-addressable words are at FD00.
 use constant EXT_POINTER => 0x3FF0;
 use constant BIT_POINTER => 0xFD00;
+
+use constant EXIT => "jmps seg(_isa_exit), sof(_isa_exit)";
+use constant EXIT_TAKEN => "jmps seg(_isa_exit_taken), sof(_isa_exit_taken)";
 
 # The order is the one of layout.h.
 my @WORDS = (
@@ -62,6 +68,12 @@ sub code {
 	return $code_numbers{$key};
 }
 
+# The code leaves through the second exit when the instruction goes to {taken}.
+sub forward {
+	my ($instruction, %options) = @_;
+	return code("$instruction\n\tadd r15, #1\n\t".EXIT."\n{taken}:\n\t".EXIT_TAKEN, name => $instruction, %options);
+}
+
 # The changes are the words of the base state with new values.
 sub add_case {
 	my ($code, %changes) = @_;
@@ -85,6 +97,20 @@ sub vary {
 sub combine {
 	my ($code, @variants) = @_;
 	add_case($code, %$_) for @variants;
+}
+
+my $random = 0x1D3A;
+
+# A number from 0 to $limit - 1. The seed is fixed, so a corpus is always the same.
+sub random_number {
+	my ($limit) = @_;
+	$random = ($random * 1103515245 + 12345) & 0x7FFFFFFF;
+	return ($random >> 12) % $limit;
+}
+
+sub pick {
+	my (@items) = @_;
+	return $items[random_number(scalar(@items))];
 }
 
 # The word of the state at an address of the external window or of the bit-addressable words.
@@ -126,7 +152,7 @@ sub write_corpus {
 		my ($text, $offset) = @{$codes[$number]}{qw(text offset)};
 		$text =~ s/&\{(\w+)\}/sprintf("0x%X + (.L%d_%s - .Lcode_%d)", $offset, $number, $1, $number)/ge;
 		$text =~ s/\{(\w+)\}/.L${number}_$1/g;
-		$code_text .= ".Lcode_$number:\n$text\n\tjmps seg(_isa_exit), sof(_isa_exit)\n.Lcode_end_$number:\n";
+		$code_text .= ".Lcode_$number:\n$text\n\t".EXIT."\n.Lcode_end_$number:\n";
 	}
 	my $names = "";
 	$names .= ".Lname_$_:\n\t.asciz \"$codes[$_]->{name}\"\n" for 0 .. $#codes;

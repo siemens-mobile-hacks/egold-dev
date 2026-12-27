@@ -2,8 +2,6 @@ use strict;
 use warnings;
 use IsaCorpus;
 
-use constant RANDOM_SEQUENCES => 400;
-
 my @FLAGS = (0, FLAGS->{all});
 
 group("Flags between two instructions");
@@ -154,76 +152,5 @@ combine(".word 0xF40A, 0xFF0F", vary(r4 => [0x0000, 0x5A5A]));
 combine(".word 0xF41A, 0x0FFF", vary(r4 => [0x0000, 0x5A5A]));
 # ATOMIC and EXTR with the reserved codes 01 and 11
 add_case(".word $_".ESFR_READS) for "0x40D1", "0x70D1", "0xC0D1", "0xF0D1";
-
-my $random = 0x1D3A;
-sub pick {
-	my (@items) = @_;
-	$random = ($random * 1103515245 + 12345) & 0x7FFFFFFF;
-	return $items[($random >> 12) % @items];
-}
-
-sub random_word { return "r".pick(4 .. 14) }
-sub random_byte { return pick("rl", "rh").pick(4 .. 7) }
-sub random_condition { return pick(qw(cc_z cc_nz cc_v cc_nv cc_n cc_nn cc_c cc_nc cc_sgt cc_sle cc_slt cc_sge cc_ugt cc_ule cc_net)) }
-sub random_memory { return pick("0x3FF0", "0x3FF6", "0x3FFE", "0x4002", "0xFD04", "0xFD1E", "0xFA0A", "0xFA10") }
-
-# R0 to R3 are the pointers. A sequence moves each one at most twice, so it stays in its window.
-sub random_instruction {
-	my ($state) = @_;
-	my $alu = pick(qw(add addc sub subc and or xor cmp));
-	my $kind = pick(0 .. 21);
-	return "$alu ".random_word().", ".random_word() if $kind <= 2;
-	return "${alu}b ".random_byte().", ".random_byte() if $kind <= 4;
-	return sprintf("$alu %s, #0x%04X", random_word(), pick(0x7FFF, 0x8000, 0xFFFF, 0x1234)) if $kind == 5;
-	return "$alu ".random_word().", ".random_memory() if $kind == 6;
-	return pick(qw(add addc sub subc and or xor))." ".random_memory().", ".random_word() if $kind == 7;
-	return "$alu ".random_word().", [r".pick(0 .. 2)."]" if $kind == 8;
-	if ($kind == 9) {
-		my $pointer = pick(0 .. 2);
-		return "mov ".random_word().", [r$pointer]" if $state->{moves}[$pointer]++ >= 2;
-		return "$alu ".random_word().", [r$pointer+]";
-	}
-	return pick(qw(shl shr ashr rol ror))." ".random_word().", #".pick(0, 1, 7, 15) if $kind == 10;
-	return pick(qw(shl shr ashr rol ror))." ".random_word().", ".random_word() if $kind == 11;
-	return pick(qw(mul mulu))." ".random_word().", ".random_word()."\n\tmov ".random_word().", ".pick(qw(mdl mdh)) if $kind == 12;
-	return pick(qw(bmov bmovn band bor bxor bcmp))." ".random_word().".".pick(0 .. 15).", ".random_word().".".pick(0 .. 15) if $kind == 13;
-	return pick(qw(bset bclr))." ".random_word().".".pick(0 .. 15) if $kind == 14;
-	return pick(qw(movbz movbs))." ".random_word().", ".random_byte() if $kind == 15;
-	return pick("mov ".random_word().", psw", "prior ".random_word().", ".random_word(), "neg ".random_word(), "cplb ".random_byte()) if $kind == 16;
-	return pick(qw(cmpi1 cmpi2 cmpd1 cmpd2))." ".random_word().", #".pick(0 .. 15) if $kind == 17;
-	if ($kind == 18) {
-		return "push ".random_word() if $state->{depth} == 0 || $state->{depth} < 4 && pick(0, 1);
-		$state->{depth}--;
-		return "pop ".random_word();
-	}
-	return "mov [r".pick(0 .. 2)."], ".random_word() if $kind == 19;
-	return "movb ".pick(random_byte().", [r3]", "[r3], ".random_byte()) if $kind == 20;
-	return "atomic #2";
-}
-
-group("Random sequences");
-for my $number (0 .. RANDOM_SEQUENCES - 1) {
-	my %state = (depth => 0, moves => [0, 0, 0]);
-	my @lines;
-	my $label;
-	for (1 .. pick(8 .. 16)) {
-		my $instruction = random_instruction(\%state);
-		$state{depth}++ if $instruction =~ /^push/;
-		push @lines, "\t$instruction";
-		if (defined($label)) {
-			push @lines, "{$label}:";
-			undef $label;
-		} elsif ($instruction !~ /^atomic/ && pick(0 .. 5) == 0) {
-			$label = "skip".@lines;
-			my $register = random_word();
-			my $has_byte_write = $instruction =~ /b r[lh]/; # CPU_MOVB_JB
-			my $jump = pick("jmpr ".random_condition(), pick(qw(jb jnb jbc jnbs))." $register.".pick(0 .. 15));
-			$jump = "jmpr ".random_condition() if $has_byte_write;
-			push @lines, "\t$jump, {$label}";
-		}
-	}
-	push @lines, "{$label}:" if defined($label);
-	add_case(code(join("\n", @lines), name => "random sequence $number"));
-}
 
 1;

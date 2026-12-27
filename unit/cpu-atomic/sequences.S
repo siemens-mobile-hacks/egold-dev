@@ -31,6 +31,9 @@ _sequence_\name:
 	sequence exts, exts #0, #4
 	sequence extpr, extpr #0, #4
 	sequence extsr, extsr #0, #4
+// ATOMIC #4 is 30D1 and EXTR #4 is B0D1. The codes 01 and 11 in the bits 15-14 are reserved and run as a NOP.
+	sequence reserved_01, .word 0x70D1
+	sequence reserved_11, .word 0xF0D1
 
 	.globl _sequence_nested
 _sequence_nested:

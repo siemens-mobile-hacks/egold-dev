@@ -2,17 +2,8 @@ use strict;
 use warnings;
 use IsaCorpus;
 
-use constant EXIT => "jmps seg(_isa_exit), sof(_isa_exit)";
-use constant EXIT_TAKEN => "jmps seg(_isa_exit_taken), sof(_isa_exit_taken)";
-
 my @CONDITIONS = qw(cc_uc cc_net cc_z cc_nz cc_v cc_nv cc_n cc_nn cc_c cc_nc cc_sgt cc_sle cc_slt cc_sge cc_ugt cc_ule);
 my @BIT_VALUES = (0x0000, 0xFFFF);
-
-# The code leaves through the second exit when the instruction goes to {taken}.
-sub forward {
-	my ($instruction, %options) = @_;
-	return code("$instruction\n\tadd r15, #1\n\t".EXIT."\n{taken}:\n\t".EXIT_TAKEN, name => $instruction, %options);
-}
 
 sub backward {
 	my ($instruction) = @_;

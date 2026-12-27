@@ -120,7 +120,11 @@ The opcode map prints only the words with another length or trap, or the hash of
 | `isa-arith` | Shifts, multiplication, division, `PRIOR`, compare with increment, bits and bit fields |
 | `isa-move` | Moves, addressing, `DPP`, `EXTP`, `EXTS`, word accesses to odd addresses |
 | `isa-flow` | Jumps with all conditions and flags, calls and returns |
-| `isa-sequences` | Instruction pairs, special registers as operands, code that changes itself, random sequences |
+| `isa-sequences` | Instruction pairs, `PSW`, `SP`, `CP` and `MDx` as operands, code that changes itself |
+| `isa-sfr` | Special registers as short operands and bits, with and without `EXTR`, `EXTPR` and `EXTSR` |
+| `isa-stack` | `STKOV` and `STKUN` limits for every instruction that moves `SP`, special registers on the stack |
+| `isa-operands` | Odd addresses, pointers at the end of a segment, 1000 divisions without an overflow |
+| `isa-random` | 1000 random sequences with memory, stack, page and segment overrides and subroutines |
 | `isa-opcode-map` | Every first word that is safe to run: its length or trap and a hash of the state |
 
 The cases are in `unit/isa/corpus`, Perl scripts that call `add_case()` with the code and the changes of the base state.
