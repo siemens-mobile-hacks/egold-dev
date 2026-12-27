@@ -8,7 +8,7 @@ and applications share timer T3 to keep the external watchdog running.
 ## Build and run
 
 Install llvm-c166 (c166-clang and c166-llvm-* on PATH), CMake 3.20+,
-Node.js 22.18+ and pnpm 12. From the project root:
+Node.js 22.18+, pnpm 12 and Perl. From the project root:
 
 ```sh
 cmake -S . -B build
@@ -107,6 +107,32 @@ NUL terminator. The --test reader requires results numbered consecutively
 from 1, exactly one matching plan, no failures or bailouts and a final
 `# result: PASS (0 failed)`. Rebuild older EOT-based tests before use.
 Ten seconds of silence cause a host timeout.
+
+## Instruction tests
+
+The `isa-*` tests run instructions on the phone and compare the core with results that were captured there before.
+Use them to check an emulator: a failure prints the code, the input, the expected and the actual changes.
+The opcode map prints only the words with another length or trap, or the hash of the opcode.
+
+| Test | Contents |
+|---|---|
+| `isa-alu` | Arithmetic and logic in every operand form, all operands of the byte operations |
+| `isa-arith` | Shifts, multiplication, division, `PRIOR`, compare with increment, bits and bit fields |
+| `isa-move` | Moves, addressing, `DPP`, `EXTP`, `EXTS`, word accesses to odd addresses |
+| `isa-flow` | Jumps with all conditions and flags, calls and returns |
+| `isa-sequences` | Instruction pairs, special registers as operands, code that changes itself, random sequences |
+| `isa-opcode-map` | Every first word that is safe to run: its length or trap and a hash of the state |
+
+The cases are in `unit/isa/corpus`, Perl scripts that call `add_case()` with the code and the changes of the base state.
+The results are in `unit/isa/golden`. They have the hash of the corpus, so the build fails when the corpus is newer.
+Capture them again after each change of a corpus:
+
+```sh
+./unit/isa/capture.sh alu /dev/ttyUSB0
+```
+
+It runs the test twice and stores the results only when both runs agree.
+Take the results only from a phone, never from an emulator.
 
 ## External watchdog
 

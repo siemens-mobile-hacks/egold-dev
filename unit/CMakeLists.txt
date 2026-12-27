@@ -40,3 +40,43 @@ add_peripheral_test(cpu-unsegmented cpu-unsegmented/test.c cpu-unsegmented/kerne
 add_peripheral_test(cpu-traps cpu-traps/test.c)
 add_peripheral_test(scu scu/test.c scu/commands.S)
 add_peripheral_test(trace trace/test.c trace/trace.c trace/sample.S)
+
+# Instruction tests with the results of the phone.
+option(ISA_CAPTURE "Print the results of the instruction tests instead of comparing them" OFF)
+find_package(Perl REQUIRED)
+function(add_isa_test corpus title)
+	add_isa_test_with_generator(${corpus} ${title} isa/test.c
+		"isa/gen_corpus.pl;${corpus}" "isa/IsaCorpus.pm;isa/corpus/${corpus}.pl")
+endfunction()
+
+# The first item of the generator is the script, the other ones are its arguments before the output file.
+function(add_isa_test_with_generator corpus title sources generator depends)
+	set(name isa-${corpus})
+	set(generated ${CMAKE_CURRENT_BINARY_DIR}/${name}.inc)
+	set(golden ${CMAKE_CURRENT_SOURCE_DIR}/isa/golden/${corpus}.inc)
+	list(POP_FRONT generator script)
+	add_custom_command(OUTPUT ${generated}
+		COMMAND ${PERL_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/${script} ${generator} ${generated}
+		DEPENDS ${script} ${depends}
+		VERBATIM)
+	set(object ${CMAKE_CURRENT_BINARY_DIR}/${name}-corpus.S)
+	configure_file(isa/corpus.S ${object} COPYONLY)
+	set_source_files_properties(${object} PROPERTIES OBJECT_DEPENDS "${generated}")
+	if(EXISTS ${golden})
+		set_property(SOURCE ${object} APPEND PROPERTY OBJECT_DEPENDS ${golden})
+	endif()
+	add_peripheral_test(${name} ${sources} isa/handlers.c isa/runner.S ${object})
+	target_include_directories(${name}.elf PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/isa)
+	target_compile_definitions(${name}.elf PRIVATE
+		ISA_CORPUS_TITLE="${title}"
+		ISA_CORPUS_INCLUDE="${generated}"
+		ISA_GOLDEN_INCLUDE="${golden}"
+		$<$<BOOL:${ISA_CAPTURE}>:ISA_CAPTURE>)
+endfunction()
+
+add_isa_test(alu "Arithmetic and logic")
+add_isa_test(arith "Shifts, multiplication, division and bits")
+add_isa_test(move "Moves and addressing")
+add_isa_test(flow "Jumps, calls and returns")
+add_isa_test(sequences "Instruction sequences")
+add_isa_test_with_generator(opcode-map "Opcode map" "isa/opcode-map.c;isa/opcode-map.S" isa/gen_opcode_map.pl "")
