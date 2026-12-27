@@ -68,6 +68,8 @@ add_case("mov r3, #0xFA08\n\tmov [r3], r5\n\tadd r6, r4\n\tmov r7, [r3]");
 add_case("mov r3, #0xFA08\n\tadd r4, #5\n\tadd r5, [r3+]\n\tadd r6, [r3+]");
 add_case("mov r3, #0xFA06\n\tmov r4, [r3]\n\tmov [r3], r5\n\tmov r7, r3");
 add_case("mov r3, #0xFA06\n\tmov [r3+], [r0]");
+add_case("mov r3, #0xFA06\n\tnop\n\tnop\n\tmov [r3+], [r0]");
+add_case("mov r3, #$_\n\tnop\n\tnop\n\tmovb [r3+], [r0]") for "0xFA06", "0xFA07";
 add_case("mov r5, #0xFA0A\n\tmov [-r5], r5");
 add_case("mov r5, #0xFA10\n\tmovb [-r5], rl5\n\tmov r6, r7");
 add_case("extp #3, #2\n\tmov 0x3A08, r5\n\tmov r6, 0x3A08\n\tadd r7, r4");
