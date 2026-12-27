@@ -1,10 +1,10 @@
+#include "access.h"
 #include "irq.h"
 #include "printf.h"
 #include "test.h"
 
 #define BYTE(address) (*(volatile uint8_t __huge *) (address))
 #define WORD(address) (*(volatile uint16_t __huge *) (address))
-#define INTERNAL_RAM 0xFB40
 #define XBUS_RAM 0xE800
 #define XBUS_RAM_WINDOW 0x0E82
 
@@ -15,12 +15,21 @@ struct access_case {
 	uint16_t after_high_byte;
 };
 
+struct odd_word_case {
+	const char *name;
+	uint32_t address;
+	uint16_t read_trap;
+	uint16_t written;
+};
+
 static volatile uint16_t __huge external_ram;
 static volatile uint16_t trap_flags;
 
 uint16_t mdl_movb_register(uint8_t operand);
 uint16_t mdl_movb_immediate(void);
 uint16_t mdl_orb_immediate(void);
+uint16_t read_odd_timer(void);
+uint16_t read_odd_internal_ram(void);
 
 static const struct access_case ACCESS_CASES[] = {
 	{ "external RAM", (uint32_t) &external_ram, 0x1256, 0x5634 },
@@ -32,7 +41,15 @@ static const struct access_case ACCESS_CASES[] = {
 	{ "X-Bus RAM", XBUS_RAM, 0x5656, 0x5656 },
 };
 
-static volatile uint16_t __sfr *const ODD_WORD_REGISTERS[] = { &CORE_MDL, &GPT_T2, &GPT_CAPREL };
+// The external bus transfers one byte, the memory on the chip takes the whole word.
+static const struct odd_word_case ODD_WORD_CASES[] = {
+	{ "Odd words in the external RAM", 0x60000, CORE_TFR_ILLOPA, 0x5634 },
+	{ "Odd words in the on-chip SRAM", 0x40000, CORE_TFR_ILLOPA, 0x5678 },
+	{ "Odd words in the internal RAM", INTERNAL_RAM, CORE_TFR_ILLOPA, 0x5678 },
+	{ "Odd words in the SFR MDL", (uint16_t) &CORE_MDL, 0, 0x5678 },
+	{ "Odd words in the SFR T2", (uint16_t) &GPT_T2, 0, 0x5678 },
+	{ "Odd words in the ESFR XADRS4", (uint16_t) &XBUS_XADRS1_3, 0, 0x5678 },
+};
 
 __attribute__((interrupt(TRAP_CLASS_B))) static void handle_class_b(void) {
 	trap_flags = CORE_TFR;
@@ -59,10 +76,11 @@ static void test_width(const struct access_case *access) {
 }
 
 static void test_odd_words(void) {
-	test_category("Word access to an odd SFR address");
 	irq_set_handler(TRAP_CLASS_B, handle_class_b);
-	for (unsigned int index = 0; index < ARRAY_SIZE(ODD_WORD_REGISTERS); index++) {
-		uint32_t address = (uint16_t) ODD_WORD_REGISTERS[index];
+	for (unsigned int index = 0; index < ARRAY_SIZE(ODD_WORD_CASES); index++) {
+		const struct odd_word_case *memory = &ODD_WORD_CASES[index];
+		uint32_t address = memory->address;
+		uint16_t saved = WORD(address);
 		WORD(address) = 0x1234;
 		trap_flags = 0;
 		uint16_t read = WORD(address + 1);
@@ -72,13 +90,25 @@ static void test_odd_words(void) {
 		WORD(address + 1) = 0x5678;
 		test_settle();
 		uint16_t written = WORD(address);
-		printf("# SFR %04lX\n", address);
-		test_eq_u32("the read does not call a trap", 0, read_flags);
-		test_eq_u32("the read returns the high byte", 0x0012, read);
-		test_eq_u32("the write calls the class B trap", CORE_TFR_ILLOPA, trap_flags);
-		test_eq_u32("the whole word is written", 0x5678, written);
+		WORD(address) = saved;
+
+		test_category(memory->name);
+		test_eq_u32("trap of an odd word read", memory->read_trap, read_flags);
+		test_eq_u32("an odd word read returns the high byte", 0x0012, read);
+		test_eq_u32("trap of an odd word write", CORE_TFR_ILLOPA, trap_flags);
+		test_eq_u32("word after an odd word write", memory->written, written);
 	}
+
+	GPT_T2 = 0x1234;
+	uint16_t timer = read_odd_timer();
+	uint16_t saved = WORD((uint32_t) INTERNAL_RAM);
+	WORD((uint32_t) INTERNAL_RAM) = 0x1234;
+	uint16_t internal_ram = read_odd_internal_ram();
+	WORD((uint32_t) INTERNAL_RAM) = saved;
 	test_install_trap_handlers();
+	test_category("Odd word read with a direct address");
+	test_eq_u32("an SFR returns the whole word", 0x1234, timer);
+	test_eq_u32("the internal RAM returns the whole word", 0x1234, internal_ram);
 }
 
 static void test_register_forms(void) {
