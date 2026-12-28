@@ -58,7 +58,9 @@ int main(void) {
 
 Use test_category for headings, test_check for conditions, test_eq_u32 for
 registers and test_eq_memory for byte comparisons. test_skip counts as a
-skipped assertion. test_check_invariant reports only failures.
+skipped assertion. test_is_qemu is true in the emulator: skip there only a
+check of something that QEMU leaves out on purpose. test_check_invariant reports
+only failures.
 
 | Helper | Use |
 |---|---|

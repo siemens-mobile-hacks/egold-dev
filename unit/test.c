@@ -87,6 +87,10 @@ void test_category(const char *name) {
 	test_watchdog_reset();
 }
 
+bool test_is_qemu(void) {
+	return SCU_EMU_ID == SCU_EMU_ID_VALUE_QEMU;
+}
+
 void test_skip(const char *name, const char *reason) {
 	state.assertions++;
 	printf("ok %u - %s # SKIP %s\n", state.assertions, name, reason);

@@ -2430,6 +2430,12 @@
 /* Redesign tracing */
 #define	SCU_IDRT						MMIO16(0xF070)
 
+/* Identification of the emulator, no register on the chip */
+#define	SCU_EMU_ID						MMIO16(0xF074)
+#define	SCU_EMU_ID_VALUE				GENMASK(15, 0)
+#define	SCU_EMU_ID_VALUE_SHIFT			0
+#define	SCU_EMU_ID_VALUE_QEMU			0x5145
+
 /* Identification of the memory 2 */
 #define	SCU_IDMEM2						MMIO16(0xF076)
 #define	SCU_IDMEM2_SIZE					GENMASK(11, 0)	 // Size

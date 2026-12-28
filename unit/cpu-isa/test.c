@@ -357,7 +357,11 @@ static void test_interrupted_division(void) {
 			interrupted++;
 	}
 	IRQ_CONTROL(GPT_T4_IRQ) = 0;
-	test_check("the interrupt splits the division and sets MULIP", interrupted != 0);
+	if (test_is_qemu()) {
+		test_skip("the interrupt splits the division and sets MULIP", "QEMU runs MUL and DIV at once");
+	} else {
+		test_check("the interrupt splits the division and sets MULIP", interrupted != 0);
+	}
 }
 
 static void test_md_in_use(void) {

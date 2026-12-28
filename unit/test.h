@@ -17,6 +17,7 @@ void test_expect_reset(const char *name);
 void test_expect_restart(void);
 // True in the second run, after the restart.
 bool test_is_after_restart(void);
+bool test_is_qemu(void);
 void test_skip(const char *name, const char *reason);
 bool test_check(const char *name, bool condition);
 bool test_check_invariant(const char *name, bool condition);

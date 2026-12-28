@@ -225,7 +225,11 @@ static void test_interrupted_division(void) {
 		}
 	}
 	IRQ_CONTROL(GPT_T4_IRQ) = 0;
-	test_check("the interrupt comes inside a division", interrupted > 0);
+	if (test_is_qemu()) {
+		test_skip("the interrupt comes inside a division", "QEMU runs MUL and DIV at once");
+	} else {
+		test_check("the interrupt comes inside a division", interrupted > 0);
+	}
 	test_eq_u32("no result changes", 0, wrong);
 }
 

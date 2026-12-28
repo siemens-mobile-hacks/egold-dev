@@ -89,7 +89,11 @@ static void test_instruction(const struct instruction_case *instruction) {
 		printf("\n");
 	}
 	test_category(instruction->name);
-	test_check("an interrupt comes inside the instruction", interrupted != 0);
+	if (test_is_qemu()) {
+		test_skip("an interrupt comes inside the instruction", "QEMU runs MUL and DIV at once");
+	} else {
+		test_check("an interrupt comes inside the instruction", interrupted != 0);
+	}
 	test_eq_u32("wrong results", 0, wrong_results);
 	test_eq_u32("wrong flags", 0, wrong_flags);
 	test_eq_u32("results without MDRIU", 0, wrong_marks);
@@ -118,7 +122,11 @@ static void test_nested_requests(void) {
 	}
 	IRQ_CONTROL(GPT_T3_IRQ) = 0;
 	test_category("Multiplication in an interrupted handler");
-	test_check("both multiplications are interrupted together", both_interrupted != 0);
+	if (test_is_qemu()) {
+		test_skip("both multiplications are interrupted together", "QEMU runs MUL and DIV at once");
+	} else {
+		test_check("both multiplications are interrupted together", both_interrupted != 0);
+	}
 	test_eq_u32("wrong results of the first multiplication", 0, wrong_results);
 	test_eq_u32("wrong results of the handler", 0, wrong_nested_results);
 }
