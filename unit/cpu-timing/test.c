@@ -1,3 +1,4 @@
+#include "irq.h"
 #include "kernels.h"
 #include "printf.h"
 #include "test.h"
@@ -10,6 +11,8 @@
 #define SRAM_START 0x10800
 #define SRAM_LAST_PAGE 0x4FF00
 #define SRAM_END 0x50000
+#define SHORT_BUS_CYCLE 4
+#define LONG_BUS_CYCLE 8
 #define KERNEL(name) kernel_ ## name, kernel_ ## name ## _end
 
 struct memory {
@@ -31,6 +34,23 @@ struct bus_case {
 	uint16_t cycle_clocks;
 };
 
+struct entry_case {
+	const char *name;
+	uint32_t (*enter)(void);
+	uint16_t entry_clocks;
+	uint16_t total_clocks;
+};
+
+struct entry_time {
+	uint16_t entry_clocks;
+	uint16_t total_clocks;
+};
+
+uint32_t enter_interrupt(void);
+uint32_t enter_trap(void);
+uint32_t enter_overflow(void);
+void handle_entry(void);
+void handle_overflow_entry(void);
 void kernel_empty(void);
 void kernel_empty_end(void);
 void kernel_nop(void);
@@ -99,6 +119,13 @@ static const struct bus_case BUS_CASES[] = {
 	{ "lengthened ALE", 0, EBU_BUSCON1__ALECTL, 5 },
 };
 
+// Without the bus cycles, which read the vector from the external RAM.
+static const struct entry_case ENTRY_CASES[] = {
+	{ "interrupt", enter_interrupt, 16, 40 },
+	{ "TRAP", enter_trap, 6, 38 },
+	{ "class A trap", enter_overflow, 12, 42 },
+};
+
 static uint32_t run_kernel(uint32_t address, void (*kernel)(void), void (*kernel_end)(void)) {
 	uint32_t size = (uint32_t) kernel_end - (uint32_t) kernel;
 	volatile uint16_t __huge *from = (volatile uint16_t __huge *) (uint32_t) kernel;
@@ -162,6 +189,46 @@ static void test_external_bus(void) {
 	}
 }
 
+static struct entry_time measure_entry(const struct entry_case *entry, uint16_t wait_states) {
+	uint16_t saved = EBU_BUSCON1_0;
+	EBU_BUSCON1_0 = (saved & ~EBU_BUSCON1__MCTC) | ((15 - wait_states) << EBU_BUSCON1__MCTC_SHIFT);
+	GPT_T6CON = T6_FASTEST;
+	uint32_t ticks = entry->enter();
+	stopwatch_init();
+	EBU_BUSCON1_0 = saved;
+	return (struct entry_time) { (uint16_t) ticks * T6_CLOCKS, (uint16_t) (ticks >> 16) * T6_CLOCKS };
+}
+
+static uint16_t remove_bus_cycles(uint16_t with_short_cycles, uint16_t with_long_cycles) {
+	uint16_t cycles = (with_long_cycles - with_short_cycles) / (LONG_BUS_CYCLE - SHORT_BUS_CYCLE);
+	return with_short_cycles - cycles * SHORT_BUS_CYCLE;
+}
+
+static void test_entries(void) {
+	test_category("Entry to a service and return");
+	irq_set_handler(GPT_T4_IRQ, handle_entry);
+	irq_set_handler(TEST_TRAP, handle_entry);
+	irq_set_handler(TRAP_STACK_OVERFLOW, handle_overflow_entry);
+	IRQ_CONTROL(GPT_T4_IRQ) = ITC_IC_IE | (5 << ITC_IC_ILVL_SHIFT);
+	CORE_PSW |= CORE_PSW_IEN;
+	test_settle();
+	for (unsigned int index = 0; index < ARRAY_SIZE(ENTRY_CASES); index++) {
+		const struct entry_case *entry = &ENTRY_CASES[index];
+		struct entry_time with_short = measure_entry(entry, SHORT_BUS_CYCLE - 2);
+		struct entry_time with_long = measure_entry(entry, LONG_BUS_CYCLE - 2);
+		printf("# %s: entry %u and %u clocks, total %u and %u\n", entry->name, with_short.entry_clocks,
+			with_long.entry_clocks, with_short.total_clocks, with_long.total_clocks);
+		test_eq_u32(entry->name, entry->entry_clocks,
+			remove_bus_cycles(with_short.entry_clocks, with_long.entry_clocks));
+		test_eq_u32("with the return", entry->total_clocks,
+			remove_bus_cycles(with_short.total_clocks, with_long.total_clocks));
+	}
+	CORE_PSW &= ~CORE_PSW_IEN;
+	test_settle();
+	IRQ_CONTROL(GPT_T4_IRQ) = 0;
+	test_install_trap_handlers();
+}
+
 int main(void) {
 	test_start("Instruction timing");
 	uint16_t saved_address = XBUS_XADRS1_2;
@@ -174,5 +241,6 @@ int main(void) {
 	XBUS_XADRS1_2 = saved_address;
 	test_local_memory_limits();
 	test_external_bus();
+	test_entries();
 	return test_finish();
 }

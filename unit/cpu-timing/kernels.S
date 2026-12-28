@@ -1,4 +1,4 @@
-#include "egold.h"
+#include "irq.h"
 #include "kernels.h"
 
 	.text
@@ -54,3 +54,35 @@ _kernel_\name\()_end:
 	kernel bit_jump_taken, KERNEL_REPEATS, jump jb r6.0
 	kernel bit_jump_not_taken, KERNEL_REPEATS, jump jb r6.1
 	kernel call_return, KERNEL_REPEATS, callr _kernel_call_return_end - 2
+
+// uint32_t enter_NAME(void): the low word is the time from the read of T6 to the first instruction of the handler,
+// the high word the time to the next read of T6 after its return.
+	.macro enter name, action:vararg
+	.globl _enter_\name
+_enter_\name:
+	mov r1, GPT_T6
+	\action
+	.rept ENTRY_NOPS
+	nop
+	.endr
+	mov r5, GPT_T6
+	sub r5, r1
+	mov r4, r3
+	sub r4, r1
+	rets
+	.endm
+
+	enter interrupt, bset IRQ_REQUEST_BIT(GPT_T4_IRQ)
+	enter trap, trap #TEST_TRAP
+	enter overflow, bset SFR_BIT(CORE_TFR, 14)
+
+	.globl _handle_entry
+_handle_entry:
+	mov r3, GPT_T6
+	reti
+
+	.globl _handle_overflow_entry
+_handle_overflow_entry:
+	mov r3, GPT_T6
+	bclr SFR_BIT(CORE_TFR, 14)
+	reti

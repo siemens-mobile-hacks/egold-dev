@@ -1,4 +1,5 @@
 #include "irq.h"
+#include "isa/layout.h"
 #include "kernels.h"
 
 	.text
@@ -124,13 +125,123 @@ _lock_\name:
 	jump_to_next
 	end_lock
 
+// uint16_t lock_JUMP_POSITION(void): like lock_NAME for the other jumps that CR107092 names.
+	.macro lock_jump name, leading, trailing, pushed, jump:vararg
+	.globl _lock_\name
+_lock_\name:
+	mov r1, #1
+	mov r3, #sof(.Ljumped_\name)
+	mov r4, #0
+	mov r5, #0xFF
+	bset IRQ_REQUEST_BIT(GPT_T4_IRQ)
+	nop
+	nop
+	atomic #2
+	.rept \leading
+	nop
+	.endr
+	\jump
+.Ljumped_\name:
+	.rept \trailing
+	nop
+	.endr
+	.rept 8
+	add r4, #1
+	.endr
+	.rept \pushed
+	pop r3
+	.endr
+	mov r4, r5
+	rets
+	.endm
+
+	lock_jump jbc_first, 0, 1, 0, jbc r1.0, .Ljumped_jbc_first
+	lock_jump jbc_last, 1, 0, 0, jbc r1.0, .Ljumped_jbc_last
+	lock_jump jnbs_first, 0, 1, 0, jnbs r1.1, .Ljumped_jnbs_first
+	lock_jump jnbs_last, 1, 0, 0, jnbs r1.1, .Ljumped_jnbs_last
+	lock_jump calla_first, 0, 1, 1, calla cc_uc, cof(.Ljumped_calla_first)
+	lock_jump calla_last, 1, 0, 1, calla cc_uc, cof(.Ljumped_calla_last)
+	lock_jump calli_first, 0, 1, 1, calli cc_uc, [r3]
+	lock_jump calli_last, 1, 0, 1, calli cc_uc, [r3]
+
+	.globl _lock_many_jumps
+_lock_many_jumps:
+	mov r1, #1
+	mov r4, #0
+	mov r5, #0xFF
+	bset IRQ_REQUEST_BIT(GPT_T4_IRQ)
+	nop
+	nop
+	atomic #2
+	.rept 100
+	jump_to_next
+	.endr
+	nop
+	end_lock
+
 	.globl _handle_lock
 _handle_lock:
 	mov r5, r4
 	reti
 
-// uint32_t extend_interrupted(void): an interrupt comes between a taken jump at the end of EXTP and its target.
-// The low word is SCRATCH read by the target, the high word is SCRATCH read by the first instruction of the handler.
+// uint32_t boundary_SERVICE_EXTENSION(void): a service comes between a taken jump at the end of a sequence and
+// its target. The low word is what the target reads, the high word is R4 at the service: BEFORE_TARGET, or 0 without
+// a service.
+	.macro request_nothing
+	.endm
+
+	.macro request_interrupt
+	bset IRQ_REQUEST_BIT(GPT_T4_IRQ)
+	nop
+	nop
+	.endm
+
+	.macro request_trap
+	bset SFR_BIT(CORE_TFR, 14)
+	nop
+	.endm
+
+	.macro read_memory
+	mov r4, SCRATCH
+	nop
+	.endm
+
+	.macro read_special
+	.byte 0xEC, SFR_REG(ITC_IC34)
+	pop r4
+	.endm
+
+	.macro boundary service, name, read, extension:vararg
+	.globl _boundary_\service\()_\name
+_boundary_\service\()_\name:
+	mov r1, #1
+	mov r4, #BEFORE_TARGET
+	mov r5, #0
+	request_\service
+	\extension
+	nop
+	jb r1.0, .Lboundary_\service\()_\name
+.Lboundary_\service\()_\name:
+	\read
+	nop
+	nop
+	rets
+	.endm
+
+	.irp service, nothing, interrupt, trap
+	boundary \service, extp, read_memory, extp #OTHER_PAGE, #2
+	boundary \service, exts, read_memory, exts #OTHER_SEGMENT, #2
+	boundary \service, extr, read_special, extr #2
+	.endr
+
+	.globl _handle_overflow_request
+_handle_overflow_request:
+	mov r5, r4
+	bclr SFR_BIT(CORE_TFR, 14)
+	reti
+
+// uint16_t extend_interrupted(void): an interrupt comes between a taken jump at the end of EXTP and its target.
+// Returns SCRATCH read by the first instruction of the handler.
 	.globl _extend_interrupted
 _extend_interrupted:
 	mov r1, #1
@@ -142,9 +253,9 @@ _extend_interrupted:
 	nop
 	jb r1.0, .Ltarget_interrupted
 .Ltarget_interrupted:
-	mov r4, SCRATCH
 	nop
 	nop
+	mov r4, r5
 	rets
 
 	.globl _handle_with_read

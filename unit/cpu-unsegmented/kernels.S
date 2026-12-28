@@ -35,6 +35,22 @@ _\name:
 	fetch fetch_segment_0, MARK_SEGMENT_0
 	fetch fetch_segment_1, MARK_SEGMENT_1
 
+// uint16_t fetch_source(uint16_t syscon): like fetch_segment_N, but every copy gets its own mark at fetched_mark.
+	.globl _fetch_source, _fetched_mark, _fetch_source_end
+_fetch_source:
+	mov r2, CORE_SYSCON
+	set_syscon r12
+	jmpr cc_uc, .Ltarget_source
+	nop
+	nop
+.Ltarget_source:
+	.byte 0xE6, 0xF4
+_fetched_mark:
+	.word 0
+	set_syscon r2
+	rets
+_fetch_source_end:
+
 // void run_sequence(uint16_t syscon): the instructions that change the segment, without segmentation.
 	.globl _run_sequence
 _run_sequence:

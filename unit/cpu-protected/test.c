@@ -68,12 +68,22 @@ static bool is_initialization_open(void) {
 	return (WDT_WDTCON & WDT_WDTCON_PONR) != 0;
 }
 
+static bool can_change_syscon(void) {
+	uint16_t saved = CORE_SYSCON;
+	CORE_SYSCON = saved ^ CORE_SYSCON_VISIBLE;
+	bool is_changed = CORE_SYSCON == (saved ^ CORE_SYSCON_VISIBLE);
+	CORE_SYSCON = saved;
+	return is_changed;
+}
+
 // The manual gives an instruction with wrong bytes no effect, but the PMB7850 still ends the initialization.
-static void test_effect_of_einit(bool is_open_before) {
+static void test_effect_of_einit(bool is_open_before, bool is_syscon_open_before) {
 	watchdog_service();
 	test_check("the initialization is open before EINIT", is_open_before);
 	watchdog_service();
 	test_check("a wrong EINIT ends the initialization", !is_initialization_open());
+	test_check("SYSCON is writable before EINIT", is_syscon_open_before);
+	test_check("a wrong EINIT locks SYSCON", !can_change_syscon());
 }
 
 static bool run_and_detect_restart(uint16_t first_word, uint16_t second_word) {
@@ -107,9 +117,10 @@ int main(void) {
 	irq_set_handler(TRAP_CLASS_B, handle_class_b);
 	for (unsigned int index = 0; index < ARRAY_SIZE(PROTECTED_CASES); index++) {
 		bool is_open_before = is_initialization_open();
+		bool is_syscon_open_before = can_change_syscon();
 		test_wrong_bits(&PROTECTED_CASES[index]);
 		if (PROTECTED_CASES[index].opcode == OPCODE_EINIT)
-			test_effect_of_einit(is_open_before);
+			test_effect_of_einit(is_open_before, is_syscon_open_before);
 		if (PROTECTED_CASES[index].opcode == OPCODE_SRVWDT)
 			test_effect_of_srvwdt();
 	}

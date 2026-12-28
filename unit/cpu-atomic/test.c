@@ -18,6 +18,7 @@ struct sequence_case {
 };
 
 volatile uint16_t __huge interrupted_count;
+static volatile uint16_t __huge transferred_count;
 
 void count_at_interrupt(void);
 void count_at_stack_overflow(void);
@@ -133,6 +134,46 @@ static void test_idle(void) {
 	IRQ_CONTROL(GPT_T4_IRQ) = 0;
 }
 
+// T4 requests a PEC transfer, T2 an interrupt after twice the time.
+static void test_idle_transfer(
+	const char *name,
+	void (*run)(void),
+	uint16_t transfer_count,
+	uint16_t interrupt_count,
+	uint32_t sleep_us
+) {
+	test_category(name);
+	uint32_t destination = (uint32_t) &transferred_count;
+	PEC_POINTERS[0].source = R4_ADDRESS;
+	PEC_POINTERS[0].destination = destination;
+	PEC_PECSN0_0 = (destination >> 16) << PEC_PECSN0__DST_SHIFT;
+	PEC_PECC0_0 = PEC_PECC0__COUNT;
+	irq_set_handler(GPT_T2_IRQ, count_at_interrupt);
+	IRQ_CONTROL(GPT_T4_IRQ) = PEC_CHANNEL_0;
+	IRQ_CONTROL(GPT_T2_IRQ) = ITC_IC_IE | (5 << ITC_IC_ILVL_SHIFT);
+	interrupted_count = NO_INTERRUPT;
+	transferred_count = NO_INTERRUPT;
+	GPT_T4 = -IDLE_T4_TICKS;
+	GPT_T2 = -2 * IDLE_T4_TICKS;
+	CORE_PSW |= CORE_PSW_IEN;
+	test_settle();
+	stopwatch_t start = stopwatch_get();
+	GPT_T4CON = GPT_T4CON_T4R;
+	GPT_T2CON = GPT_T2CON_T2R;
+	run();
+	uint32_t elapsed_us = stopwatch_elapsed_us(start);
+	CORE_PSW &= ~CORE_PSW_IEN;
+	GPT_T4CON = 0;
+	GPT_T2CON = 0;
+	IRQ_CONTROL(GPT_T4_IRQ) = 0;
+	IRQ_CONTROL(GPT_T2_IRQ) = 0;
+	PEC_PECC0_0 = 0;
+	printf("# the core slept for %lu us\n", elapsed_us);
+	test_eq_u32("instructions before the transfer", transfer_count, transferred_count);
+	test_eq_u32("instructions before the interrupt", interrupt_count, interrupted_count);
+	test_check("the time in IDLE", test_in_range(elapsed_us, sleep_us * 98UL / 100, sleep_us * 102UL / 100));
+}
+
 int main(void) {
 	test_start("Locked sequences");
 	GPT_T4CON = 0;
@@ -140,5 +181,7 @@ int main(void) {
 	test_pec();
 	test_stack_trap();
 	test_idle();
+	test_idle_transfer("PEC transfer in IDLE", idle_sequence_unlocked, 0, 0, 2 * IDLE_US);
+	test_idle_transfer("PEC transfer ends IDLE in ATOMIC #4", idle_sequence_atomic_4, 3, NO_INTERRUPT, IDLE_US);
 	return test_finish();
 }

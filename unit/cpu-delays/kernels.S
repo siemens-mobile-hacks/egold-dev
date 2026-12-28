@@ -46,6 +46,43 @@ _delay_\name:
 	delay_case level_by_move, mov psw, #PSW_ENABLED
 	return_case return
 
+// uint16_t cancel_ACTION_GAP(void): cancels the request GAP instructions after it.
+// Returns 1 when the interrupt comes anyway.
+	.macro cancel_case name, gap, action:vararg
+	.globl _cancel_\name\()_\gap
+_cancel_\name\()_\gap:
+	mov r5, #0
+	bset IRQ_REQUEST_BIT(GPT_T4_IRQ)
+	.rept \gap
+	nop
+	.endr
+	\action
+	.rept 8
+	nop
+	.endr
+	mov r4, r5
+	rets
+	.endm
+
+	.macro cancel_in_atomic
+	atomic #2
+	bclr SFR_BIT(CORE_PSW, 11)
+	nop
+	.endm
+
+	.irp gap, 0, 1, 2, 3, 4
+	cancel_case ien, \gap, bclr SFR_BIT(CORE_PSW, 11)
+	cancel_case ie, \gap, bclr SFR_BIT(IRQ_CONTROL(GPT_T4_IRQ), 6)
+	cancel_case ir, \gap, bclr IRQ_REQUEST_BIT(GPT_T4_IRQ)
+	cancel_case level, \gap, bfldh psw, #0xF0, #0xF0
+	cancel_case atomic, \gap, cancel_in_atomic
+	.endr
+
+	.globl _handle_cancelled
+_handle_cancelled:
+	mov r5, #1
+	reti
+
 	.globl _handle_request
 _handle_request:
 	mov r5, r4

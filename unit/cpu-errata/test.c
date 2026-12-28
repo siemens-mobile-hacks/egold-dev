@@ -1,5 +1,6 @@
 #include "irq.h"
 #include "kernels.h"
+#include "pec.h"
 #include "test.h"
 
 #define WORD(address) (*(volatile uint16_t __huge *) (uint32_t) (address))
@@ -19,14 +20,27 @@
 #define CODE_AREA 0x40000UL
 #define CODE_POSITIONS 256
 #define FLAGS_WORDS 10
+#define BOUNDARIES 3
+// IC34 and IC48 have the same number in the areas SFR and ESFR. The values keep IE clear.
+#define SFR_VALUE 0x11
+#define ESFR_VALUE 0x22
+// R4 of the register bank of start.S.
+#define R4_ADDRESS 0xFB08
 
 typedef uint16_t (*flags_t)(uint32_t dividend, uint16_t divisor);
 typedef uint32_t (*divide_t)(uint32_t dividend, uint16_t divisor);
 typedef uint16_t (*kernel_t)(void);
+typedef uint32_t (*boundary_t)(void);
 
 struct extend_case {
 	const char *name;
 	kernel_t kernel;
+	uint16_t expected;
+};
+
+struct boundary_case {
+	const char *name;
+	boundary_t kernel;
 	uint16_t expected;
 };
 
@@ -56,8 +70,27 @@ uint16_t lock_first_jump(void);
 uint16_t lock_last_jump(void);
 uint16_t lock_both_jumps(void);
 uint16_t lock_last_jump_extr(void);
+uint16_t lock_jbc_first(void);
+uint16_t lock_jbc_last(void);
+uint16_t lock_jnbs_first(void);
+uint16_t lock_jnbs_last(void);
+uint16_t lock_calla_first(void);
+uint16_t lock_calla_last(void);
+uint16_t lock_calli_first(void);
+uint16_t lock_calli_last(void);
+uint16_t lock_many_jumps(void);
 void handle_lock(void);
-uint32_t extend_interrupted(void);
+uint32_t boundary_nothing_extp(void);
+uint32_t boundary_nothing_exts(void);
+uint32_t boundary_nothing_extr(void);
+uint32_t boundary_interrupt_extp(void);
+uint32_t boundary_interrupt_exts(void);
+uint32_t boundary_interrupt_extr(void);
+uint32_t boundary_trap_extp(void);
+uint32_t boundary_trap_exts(void);
+uint32_t boundary_trap_extr(void);
+void handle_overflow_request(void);
+uint16_t extend_interrupted(void);
 void handle_with_read(void);
 uint16_t extend_jb_taken(void);
 uint16_t extend_jb_not_taken(void);
@@ -86,6 +119,42 @@ static const divide_t DIVISIONS[] = { divide_0, divide_1, divide_2, divide_3, di
 static const uint32_t DIVIDENDS[] = { 1000001UL, (uint32_t) -1000001L, 0x0000FFFFUL, 0x0001FFFFUL };
 static const uint16_t DIVISORS[] = { 100, (uint16_t) -100 };
 static const uint16_t BIT_PATTERNS[] = { 0x0000, 0x0020, 0xA5A5, 0xFFFF, 0xFFDF, 0x5A5A };
+
+static const struct extend_case LOCK_CASES[] = {
+	{ "a taken JBC first", lock_jbc_first, 1 },
+	{ "a taken JBC last", lock_jbc_last, 0 },
+	{ "a taken JNBS first", lock_jnbs_first, 1 },
+	{ "a taken JNBS last", lock_jnbs_last, 0 },
+	{ "a taken CALLA first", lock_calla_first, 1 },
+	{ "a taken CALLA last", lock_calla_last, 1 },
+	{ "a taken CALLI first", lock_calli_first, 1 },
+	{ "a taken CALLI last", lock_calli_last, 1 },
+	{ "100 taken JB", lock_many_jumps, 1 },
+};
+
+static const struct boundary_case JUMP_CASES[] = {
+	{ "EXTP goes on after a taken JB", boundary_nothing_extp, 0x2222 },
+	{ "EXTS goes on after a taken JB", boundary_nothing_exts, 0x2222 },
+	{ "a taken JB ends EXTR", boundary_nothing_extr, SFR_VALUE },
+};
+
+static const struct boundary_case INTERRUPT_CASES[] = {
+	{ "an interrupt ends EXTP", boundary_interrupt_extp, 0x1111 },
+	{ "an interrupt ends EXTS", boundary_interrupt_exts, 0x1111 },
+	{ "an interrupt ends EXTR", boundary_interrupt_extr, SFR_VALUE },
+};
+
+static const struct boundary_case TRANSFER_CASES[] = {
+	{ "EXTP goes on after a PEC transfer", boundary_interrupt_extp, 0x2222 },
+	{ "EXTS goes on after a PEC transfer", boundary_interrupt_exts, 0x2222 },
+	{ "a taken JB ends EXTR before a PEC transfer", boundary_interrupt_extr, SFR_VALUE },
+};
+
+static const struct boundary_case TRAP_CASES[] = {
+	{ "a class A trap ends EXTP", boundary_trap_extp, 0x1111 },
+	{ "a class A trap ends EXTS", boundary_trap_exts, 0x1111 },
+	{ "a class A trap ends EXTR", boundary_trap_extr, SFR_VALUE },
+};
 
 static const struct extend_case EXTEND_CASES[] = {
 	{ "a taken JB leaves EXTP active for its target", extend_jb_taken, 0x2222 },
@@ -218,9 +287,54 @@ static void test_locks(void) {
 	test_eq_u32("a taken JB last", 0, lock_last_jump());
 	test_eq_u32("two taken JB", 2, lock_both_jumps());
 	test_eq_u32("EXTR with a taken JB last", 0, lock_last_jump_extr());
+	for (unsigned int index = 0; index < ARRAY_SIZE(LOCK_CASES); index++)
+		test_eq_u32(LOCK_CASES[index].name, LOCK_CASES[index].expected, LOCK_CASES[index].kernel());
 	CORE_PSW &= ~CORE_PSW_IEN;
 	test_settle();
 	IRQ_CONTROL(GPT_T4_IRQ) = 0;
+}
+
+static void run_boundaries(const struct boundary_case *cases) {
+	for (uint16_t index = 0; index < BOUNDARIES; index++) {
+		uint32_t values = cases[index].kernel();
+		test_eq_u32("the service comes before the target", BEFORE_TARGET, values >> 16);
+		test_eq_u32(cases[index].name, cases[index].expected, values & 0xFFFF);
+	}
+}
+
+static void test_boundaries(void) {
+	test_category("Services between the last jump and its target");
+	ITC_IC34 = SFR_VALUE;
+	ITC_IC48 = ESFR_VALUE;
+	WORD(SCRATCH) = 0x1111;
+	WORD(((uint32_t) OTHER_PAGE << PAGE_SHIFT) + (SCRATCH & PAGE_MASK)) = 0x2222;
+	WORD(((uint32_t) OTHER_SEGMENT << 16) + SCRATCH) = 0x2222;
+
+	for (uint16_t index = 0; index < BOUNDARIES; index++)
+		test_eq_u32(JUMP_CASES[index].name, JUMP_CASES[index].expected, JUMP_CASES[index].kernel());
+
+	irq_set_handler(GPT_T4_IRQ, handle_lock);
+	IRQ_CONTROL(GPT_T4_IRQ) = IRQ_ENABLED(1);
+	CORE_PSW |= CORE_PSW_IEN;
+	test_settle();
+	run_boundaries(INTERRUPT_CASES);
+
+	PEC_POINTERS[0].source = R4_ADDRESS;
+	PEC_POINTERS[0].destination = R4_ADDRESS + 2;
+	PEC_PECSN0_0 = 0;
+	PEC_PECC0_0 = PEC_PECC0__COUNT;
+	IRQ_CONTROL(GPT_T4_IRQ) = IRQ_ENABLED(14);
+	run_boundaries(TRANSFER_CASES);
+	CORE_PSW &= ~CORE_PSW_IEN;
+	test_settle();
+	IRQ_CONTROL(GPT_T4_IRQ) = 0;
+	PEC_PECC0_0 = 0;
+
+	irq_set_handler(TRAP_STACK_OVERFLOW, handle_overflow_request);
+	run_boundaries(TRAP_CASES);
+	test_install_trap_handlers();
+	ITC_IC34 = 0;
+	ITC_IC48 = 0;
 }
 
 // CR107092: a taken conditional jump does not end an EXTx sequence.
@@ -235,12 +349,11 @@ static void test_extend_sequences(void) {
 	IRQ_CONTROL(GPT_T4_IRQ) = IRQ_ENABLED(1);
 	CORE_PSW |= CORE_PSW_IEN;
 	test_settle();
-	uint32_t values = extend_interrupted();
+	uint16_t handler_value = extend_interrupted();
 	CORE_PSW &= ~CORE_PSW_IEN;
 	test_settle();
 	IRQ_CONTROL(GPT_T4_IRQ) = 0;
-	test_eq_u32("the handler does not use the page of EXTP", 0x1111, values >> 16);
-	test_eq_u32("the interrupt ends EXTP before the target of the jump", 0x1111, values & 0xFFFF);
+	test_eq_u32("the handler does not use the page of EXTP", 0x1111, handler_value);
 }
 
 // CR105619: a cancelled TRAP repeats the last interrupt.
@@ -326,6 +439,7 @@ int main(void) {
 	test_division_flags();
 	test_bit_jumps();
 	test_locks();
+	test_boundaries();
 	test_extend_sequences();
 	test_cancelled_trap();
 	test_requests_during_reti();
