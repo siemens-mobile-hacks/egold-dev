@@ -41,6 +41,140 @@ _read_after_dpp_\count:
 	rets
 	.endm
 
+// uint16_t read_odd_after_cp(void): the high byte of the first word of the old page.
+// The pointer comes from the old bank.
+	.globl _read_odd_after_cp
+_read_odd_after_cp:
+	push dpp2
+	push cp
+	mov dpp2, #OLD_PAGE
+	mov r1, #0x8001
+	mov r4, #0
+	mov cp, #OTHER_BANK
+	mov r4, [r1]
+	nop
+	nop
+	pop cp
+	pop dpp2
+	nop
+	nop
+	rets
+
+// uint16_t read_odd_after_dpp(void): the high byte of the first word of the old page of DPP2.
+	.globl _read_odd_after_dpp
+_read_odd_after_dpp:
+	push dpp2
+	mov r1, #0x8001
+	mov dpp2, #OLD_PAGE
+	nop
+	nop
+	mov dpp2, #NEW_PAGE
+	mov r4, [r1]
+	nop
+	nop
+	pop dpp2
+	nop
+	nop
+	rets
+
+// uint16_t change_code(uint16_t offset, uint16_t segment, uint16_t opcode):
+// changes the instruction 9 words after the store.
+	.globl _change_code
+_change_code:
+	mov r4, #0
+	exts r13, #1
+	mov [r12], r14
+	.rept 8
+	nop
+	.endr
+	.globl _changed_instruction
+_changed_instruction:
+	add r4, #1
+	rets
+	.globl _change_code_end
+_change_code_end:
+
+// uint16_t add_carry_to_code(uint16_t segment): adds only the carry to the immediate of the instruction.
+	.globl _add_carry_to_code
+_add_carry_to_code:
+	mov r4, #0
+	mov r5, #0
+	mov r1, #0xFFFF
+	add r1, #1
+	exts r12, #1
+	addcb sof(.Lincremented_instruction + 1), rl5
+	.rept 8
+	nop
+	.endr
+.Lincremented_instruction:
+	add r4, #1
+	rets
+
+// uint16_t copy_to_register(void), copy_to_code(uint16_t pointer, uint16_t page, uint16_t opcode):
+// copy a word with a post-increment of the destination and return the pointer.
+	.globl _copy_to_register
+_copy_to_register:
+	mov r4, #CORE_MDL
+	mov r5, #SCRATCH_WORD
+	mov [r4+], [r5]
+	nop
+	nop
+	rets
+
+	.globl _copy_to_code
+_copy_to_code:
+	mov r5, #SCRATCH_WORD
+	mov SCRATCH_WORD, r14
+	mov r4, r12
+	push dpp2
+	mov dpp2, r13
+	nop
+	nop
+	mov [r4+], [r5]
+	.rept 8
+	nop
+	.endr
+	.globl _copied_instruction
+_copied_instruction:
+	nop
+	pop dpp2
+	nop
+	nop
+	rets
+
+// void after_cp_NAME(void): runs one instruction COUNT instructions after CP changes from FIRST_BANK to OTHER_BANK.
+	.macro after_cp name, count, instruction:vararg
+	.globl _after_cp_\name
+_after_cp_\name:
+	push cp
+	mov cp, #FIRST_BANK
+	nop
+	nop
+	mov cp, #OTHER_BANK
+	.rept \count
+	nop
+	.endr
+	\instruction
+	nop
+	nop
+	pop cp
+	nop
+	nop
+	rets
+	.endm
+
+	after_cp add, 1, add r4, r5
+	after_cp add_immediate, 1, add r4, #0x1234
+	after_cp cmpi, 1, cmpi1 r4, #5
+	after_cp bmov, 1, bmov r4.1, r5.2
+	after_cp store, 1, mov [r6], r4
+	after_cp copy, 1, mov [r6+], [r7]
+	after_cp load_displaced, 0, mov r4, [r6+#2]
+	after_cp mulu_first, 0, mulu r4, r5
+	after_cp mulu_second, 1, mulu r4, r5
+	after_cp mul_first, 0, mul r4, r5
+	after_cp divu, 0, divu r5
+
 	read_after_cp 0
 	read_after_cp 1
 	read_after_cp 2

@@ -80,6 +80,78 @@ _bit_\name:
 	bit_jump jbc, jbc 5
 	bit_jump jnbs, jnbs 5
 
+// uint16_t lock_NAME(void): returns the number of the instructions
+// between the end of a sequence of two and the interrupt.
+	.macro lock name, extension, first:vararg
+	.globl _lock_\name
+_lock_\name:
+	mov r1, #1
+	mov r4, #0
+	mov r5, #0xFF
+	bset IRQ_REQUEST_BIT(GPT_T4_IRQ)
+	nop
+	nop
+	\extension #2
+	\first
+	.endm
+
+	.macro end_lock
+	.rept 8
+	add r4, #1
+	.endr
+	mov r4, r5
+	rets
+	.endm
+
+	.macro jump_to_next
+	jb r1.0, 1f
+1:
+	.endm
+
+	lock no_jump, atomic, nop
+	nop
+	end_lock
+	lock first_jump, atomic, jump_to_next
+	nop
+	end_lock
+	lock last_jump, atomic, nop
+	jump_to_next
+	end_lock
+	lock both_jumps, atomic, jump_to_next
+	jump_to_next
+	end_lock
+	lock last_jump_extr, extr, nop
+	jump_to_next
+	end_lock
+
+	.globl _handle_lock
+_handle_lock:
+	mov r5, r4
+	reti
+
+// uint32_t extend_interrupted(void): an interrupt comes between a taken jump at the end of EXTP and its target.
+// The low word is SCRATCH read by the target, the high word is SCRATCH read by the first instruction of the handler.
+	.globl _extend_interrupted
+_extend_interrupted:
+	mov r1, #1
+	mov r5, #0
+	bset IRQ_REQUEST_BIT(GPT_T4_IRQ)
+	nop
+	nop
+	extp #OTHER_PAGE, #2
+	nop
+	jb r1.0, .Ltarget_interrupted
+.Ltarget_interrupted:
+	mov r4, SCRATCH
+	nop
+	nop
+	rets
+
+	.globl _handle_with_read
+_handle_with_read:
+	mov r5, SCRATCH
+	reti
+
 // uint16_t extend_NAME(void): reads SCRATCH in the first instruction after a sequence with a jump.
 	.macro extend name, condition, jump:vararg
 	.globl _extend_\name

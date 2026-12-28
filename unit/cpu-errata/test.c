@@ -16,7 +16,11 @@
 #define OPCODE_BSET_REQUEST(irq) (0x807F | (((uint16_t) &IRQ_CONTROL(irq) & 0xFF) << 7))
 
 #define IRQ_ENABLED(level) (ITC_IC_IE | ((level) << ITC_IC_ILVL_SHIFT))
+#define CODE_AREA 0x40000UL
+#define CODE_POSITIONS 256
+#define FLAGS_WORDS 10
 
+typedef uint16_t (*flags_t)(uint32_t dividend, uint16_t divisor);
 typedef uint32_t (*divide_t)(uint32_t dividend, uint16_t divisor);
 typedef uint16_t (*kernel_t)(void);
 
@@ -47,6 +51,14 @@ uint16_t flags_0(uint32_t dividend, uint16_t divisor);
 uint16_t flags_1(uint32_t dividend, uint16_t divisor);
 uint16_t bit_jbc(void);
 uint16_t bit_jnbs(void);
+uint16_t lock_no_jump(void);
+uint16_t lock_first_jump(void);
+uint16_t lock_last_jump(void);
+uint16_t lock_both_jumps(void);
+uint16_t lock_last_jump_extr(void);
+void handle_lock(void);
+uint32_t extend_interrupted(void);
+void handle_with_read(void);
 uint16_t extend_jb_taken(void);
 uint16_t extend_jb_not_taken(void);
 uint16_t extend_jnb_taken(void);
@@ -148,6 +160,21 @@ static void test_interrupted_division(void) {
 	test_eq_u32("no result changes", 0, wrong);
 }
 
+// Counts the addresses in the on-chip SRAM where V stays clear.
+static uint16_t count_clear_flags(uint32_t dividend, uint16_t divisor) {
+	uint16_t clear = 0;
+	for (uint16_t position = 0; position < CODE_POSITIONS; position++) {
+		uint32_t address = CODE_AREA + 2 * position;
+		volatile uint16_t __huge *to = (volatile uint16_t __huge *) address;
+		const uint16_t __huge *from = (const uint16_t __huge *) (uint32_t) flags_0;
+		for (uint16_t word = 0; word < FLAGS_WORDS; word++)
+			to[word] = from[word];
+		if (!(((flags_t) address)(dividend, divisor) & CORE_PSW_V))
+			clear++;
+	}
+	return clear;
+}
+
 // CR108309: V is wrong when MDL is read right after a signed division.
 static void test_division_flags(void) {
 	test_category("Flags after a division, CR108309");
@@ -157,6 +184,7 @@ static void test_division_flags(void) {
 	test_eq_u32("V is clear with a positive result", 0, positive & CORE_PSW_V);
 	test_eq_u32("V is wrongly set with a negative result", CORE_PSW_V, negative & CORE_PSW_V);
 	test_eq_u32("V is clear after a NOP", 0, paused & CORE_PSW_V);
+	test_eq_u32("V is wrongly set at every address", 0, count_clear_flags(1000001UL, (uint16_t) -100));
 }
 
 // CR105981: JBC and JNBS write wrong data to the internal RAM.
@@ -178,6 +206,23 @@ static void test_bit_jumps(void) {
 	test_eq_u32("all jumps and results are right", 0, wrong);
 }
 
+// CR107092 also holds the requests longer, except when the jump is the last instruction of the sequence.
+static void test_locks(void) {
+	test_category("Requests in a sequence with jumps, CR107092");
+	irq_set_handler(GPT_T4_IRQ, handle_lock);
+	IRQ_CONTROL(GPT_T4_IRQ) = IRQ_ENABLED(1);
+	CORE_PSW |= CORE_PSW_IEN;
+	test_settle();
+	test_eq_u32("ATOMIC without a jump", 0, lock_no_jump());
+	test_eq_u32("a taken JB first", 1, lock_first_jump());
+	test_eq_u32("a taken JB last", 0, lock_last_jump());
+	test_eq_u32("two taken JB", 2, lock_both_jumps());
+	test_eq_u32("EXTR with a taken JB last", 0, lock_last_jump_extr());
+	CORE_PSW &= ~CORE_PSW_IEN;
+	test_settle();
+	IRQ_CONTROL(GPT_T4_IRQ) = 0;
+}
+
 // CR107092: a taken conditional jump does not end an EXTx sequence.
 static void test_extend_sequences(void) {
 	test_category("Jump out of EXTP, CR107092");
@@ -185,6 +230,17 @@ static void test_extend_sequences(void) {
 	WORD(((uint32_t) OTHER_PAGE << PAGE_SHIFT) + (SCRATCH & PAGE_MASK)) = 0x2222;
 	for (unsigned int index = 0; index < ARRAY_SIZE(EXTEND_CASES); index++)
 		test_eq_u32(EXTEND_CASES[index].name, EXTEND_CASES[index].expected, EXTEND_CASES[index].kernel());
+
+	irq_set_handler(GPT_T4_IRQ, handle_with_read);
+	IRQ_CONTROL(GPT_T4_IRQ) = IRQ_ENABLED(1);
+	CORE_PSW |= CORE_PSW_IEN;
+	test_settle();
+	uint32_t values = extend_interrupted();
+	CORE_PSW &= ~CORE_PSW_IEN;
+	test_settle();
+	IRQ_CONTROL(GPT_T4_IRQ) = 0;
+	test_eq_u32("the handler does not use the page of EXTP", 0x1111, values >> 16);
+	test_eq_u32("the interrupt ends EXTP before the target of the jump", 0x1111, values & 0xFFFF);
 }
 
 // CR105619: a cancelled TRAP repeats the last interrupt.
@@ -269,6 +325,7 @@ int main(void) {
 	test_interrupted_division();
 	test_division_flags();
 	test_bit_jumps();
+	test_locks();
 	test_extend_sequences();
 	test_cancelled_trap();
 	test_requests_during_reti();

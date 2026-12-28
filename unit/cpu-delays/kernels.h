@@ -1,0 +1,6 @@
+#pragma once
+
+#define CORE_LEVEL 6
+#define LOWEST_STKOV 0xF600
+#define PSW_ENABLED CORE_PSW_IEN
+#define PSW_MASKED (CORE_PSW_IEN | (CORE_LEVEL << CORE_PSW_ILVL_SHIFT))

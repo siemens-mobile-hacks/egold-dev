@@ -2,6 +2,7 @@
 
 // The internal RAM above the bank of start.S.
 #define OTHER_BANK 0xFB40
+#define FIRST_BANK 0xFB80
 #define SCRATCH_WORD 0xFB70
 #define PUSHED_R0 0xFB72
 #define PUSHED_R1 0xFB74
