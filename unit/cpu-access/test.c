@@ -5,8 +5,11 @@
 
 #define BYTE(address) (*(volatile uint8_t __huge *) (address))
 #define WORD(address) (*(volatile uint16_t __huge *) (address))
-#define XBUS_RAM 0xE800
 #define XBUS_RAM_WINDOW 0x0E82
+#define XBUS_RAM_SIZE 0x400
+#define LARGE_WINDOW 0xC0000
+#define LARGE_WINDOW_SELECT 0xC006
+#define LARGE_WINDOW_REPEATS 16
 
 struct access_case {
 	const char *name;
@@ -33,6 +36,7 @@ struct odd_word_case {
 DECLARE_ODD_KERNELS(external_ram);
 DECLARE_ODD_KERNELS(sram);
 DECLARE_ODD_KERNELS(internal_ram);
+DECLARE_ODD_KERNELS(xbus_ram);
 DECLARE_ODD_KERNELS(mdl);
 DECLARE_ODD_KERNELS(xadrs4);
 
@@ -63,6 +67,8 @@ struct odd_instruction_case {
 	uint32_t address;
 	bool is_external;
 	uint16_t read_trap;
+	// The word 1234 at a direct odd address. The external bus leaves an undefined low byte.
+	uint16_t read_word;
 	struct odd_kernels kernels;
 };
 
@@ -105,17 +111,19 @@ static const struct odd_word_case ODD_WORD_CASES[] = {
 	{ "Odd words in the external RAM", EXTERNAL_RAM, CORE_TFR_ILLOPA, 0x5634 },
 	{ "Odd words in the on-chip SRAM", SRAM, CORE_TFR_ILLOPA, 0x5678 },
 	{ "Odd words in the internal RAM", INTERNAL_RAM, CORE_TFR_ILLOPA, 0x5678 },
+	{ "Odd words in the X-Bus RAM", XBUS_RAM, CORE_TFR_ILLOPA, 0x5678 },
 	{ "Odd words in the SFR MDL", (uint16_t) &CORE_MDL, 0, 0x5678 },
 	{ "Odd words in the SFR T2", (uint16_t) &GPT_T2, 0, 0x5678 },
 	{ "Odd words in the ESFR XADRS4", (uint16_t) &XBUS_XADRS1_3, 0, 0x5678 },
 };
 
 static const struct odd_instruction_case ODD_INSTRUCTION_CASES[] = {
-	{ "external RAM", EXTERNAL_RAM, true, CORE_TFR_ILLOPA, ODD_KERNELS(external_ram) },
-	{ "on-chip SRAM", SRAM, false, CORE_TFR_ILLOPA, ODD_KERNELS(sram) },
-	{ "internal RAM", INTERNAL_RAM, false, CORE_TFR_ILLOPA, ODD_KERNELS(internal_ram) },
-	{ "SFR MDL", (uint16_t) &CORE_MDL, false, 0, ODD_KERNELS(mdl) },
-	{ "ESFR XADRS4", (uint16_t) &XBUS_XADRS1_3, false, 0, ODD_KERNELS(xadrs4) },
+	{ "external RAM", EXTERNAL_RAM, true, CORE_TFR_ILLOPA, 0, ODD_KERNELS(external_ram) },
+	{ "on-chip SRAM", SRAM, false, CORE_TFR_ILLOPA, 0x1234, ODD_KERNELS(sram) },
+	{ "internal RAM", INTERNAL_RAM, false, CORE_TFR_ILLOPA, 0x1234, ODD_KERNELS(internal_ram) },
+	{ "X-Bus RAM", XBUS_RAM, false, CORE_TFR_ILLOPA, 0x1200, ODD_KERNELS(xbus_ram) },
+	{ "SFR MDL", (uint16_t) &CORE_MDL, false, 0, 0x1234, ODD_KERNELS(mdl) },
+	{ "ESFR XADRS4", (uint16_t) &XBUS_XADRS1_3, false, 0, 0x1234, ODD_KERNELS(xadrs4) },
 };
 
 #define RMW_KERNELS(name) { rmw_addb_ ## name, rmw_orb_ ## name, rmw_xorb_ ## name }
@@ -233,18 +241,18 @@ static void test_odd_instructions(void) {
 		uint16_t result;
 		test_category("Instructions with an odd word");
 		printf("# %s\n", memory->name);
-		// The external bus leaves an undefined low byte, so the operand must not give a carry.
+		// The operand must not give a carry from an undefined low byte.
 		uint16_t written = add_to_word(memory->address, kernels->add, memory->is_external ? 0x5600 : 0x5678);
 		test_eq_u32("ADD mem, Rn: the trap", CORE_TFR_ILLOPA, trap_flags);
-		test_eq_u32("ADD mem, Rn: the word", memory->is_external ? 0x6834 : 0x68AC, written);
+		test_eq_u32("ADD mem, Rn: the word", memory->is_external ? 0x6834 : memory->read_word + 0x5678, written);
 		run_on_word(memory->address, kernels->cmpi, &result);
 		test_eq_u32("CMPI1 Rn, mem: the trap", memory->read_trap, trap_flags);
 		if (!memory->is_external)
-			test_eq_u32("CMPI1 Rn, mem compares the whole word", CORE_PSW_Z, result);
+			test_eq_u32("CMPI1 Rn, mem compares the word", memory->read_word == 0x1234 ? CORE_PSW_Z : 0, result);
 		run_on_word(memory->address, kernels->scxt, &result);
 		test_eq_u32("SCXT Rn, mem: the trap", memory->read_trap, trap_flags);
 		if (!memory->is_external)
-			test_eq_u32("SCXT Rn, mem loads the whole word", 0x1234, result);
+			test_eq_u32("SCXT Rn, mem loads the word", memory->read_word, result);
 		written = run_on_word(memory->address, kernels->movbz, &result);
 		test_eq_u32("MOVBZ mem, Rb: the trap", 0, trap_flags);
 		test_eq_u32("MOVBZ mem, Rb: the word", memory->is_external ? 0x0034 : 0x0080, written);
@@ -317,6 +325,20 @@ static void test_register_forms(void) {
 	test_eq_u32("ORB reg, #data8 clears the high byte", 0x0037, mdl_orb_immediate());
 }
 
+static void test_xbus_ram_size(void) {
+	test_category("Size of the X-Bus RAM");
+	XBUS_XADRS1_2 = LARGE_WINDOW_SELECT;
+	for (uint16_t offset = 0; offset < XBUS_RAM_SIZE; offset += 2)
+		WORD(LARGE_WINDOW + offset) = offset;
+	uint16_t wrong = 0;
+	for (uint16_t repeat = 0; repeat < LARGE_WINDOW_REPEATS; repeat++) {
+		for (uint16_t offset = 0; offset < XBUS_RAM_SIZE; offset += 2)
+			wrong += WORD(LARGE_WINDOW + repeat * XBUS_RAM_SIZE + offset) != offset;
+	}
+	XBUS_XADRS1_2 = XBUS_RAM_WINDOW;
+	test_eq_u32("1 KB repeats in a window of 16 KB", 0, wrong);
+}
+
 int main(void) {
 	test_start("Access width");
 	GPT_T2CON = 0;
@@ -326,12 +348,13 @@ int main(void) {
 	XBUS_XBCON1_2 = XBUS_XBCON1_0;
 	for (unsigned int index = 0; index < ARRAY_SIZE(ACCESS_CASES); index++)
 		test_width(&ACCESS_CASES[index]);
-	XBUS_XBCON1_2 = saved_control;
-	XBUS_XADRS1_2 = saved_address;
+	test_xbus_ram_size();
 	test_register_forms();
 	test_byte_operations();
 	test_odd_words();
 	test_odd_instructions();
 	test_odd_copies();
+	XBUS_XBCON1_2 = saved_control;
+	XBUS_XADRS1_2 = saved_address;
 	return test_finish();
 }

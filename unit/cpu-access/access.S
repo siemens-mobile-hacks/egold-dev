@@ -76,6 +76,7 @@ _odd_movbs_\memory:
 	odd_case external_ram, EXTERNAL_RAM
 	odd_case sram, SRAM
 	odd_case internal_ram, INTERNAL_RAM
+	odd_case xbus_ram, XBUS_RAM
 	odd_case mdl, CORE_MDL
 	odd_case xadrs4, XBUS_XADRS1_3
 

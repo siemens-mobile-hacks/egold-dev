@@ -16,6 +16,9 @@
 #define PWM_LOW_TICKS 3000
 #define RESTARTS 100
 #define T3_DIVIDER 8
+#define T6_FASTEST (GPT_T6CON_BPS2_DIV2 | GPT_T6CON_T6R)
+#define T6_TICKS_IN_SLOWEST_TICK 512
+#define PHASE_TOLERANCE 16
 
 struct timer {
 	const char *name;
@@ -441,6 +444,61 @@ static void test_running_changes(void) {
 	GPT_T4CON = 0;
 }
 
+// Returns the time of the next tick within the period of the slowest prescaler.
+static uint16_t measure_phase(volatile uint16_t __sfr *counter) {
+	uint16_t count = *counter;
+	while (*counter == count)
+		;
+	return GPT_T6 % T6_TICKS_IN_SLOWEST_TICK;
+}
+
+static void wait_t6_ticks(uint16_t ticks) {
+	uint16_t start = GPT_T6;
+	while ((uint16_t) (GPT_T6 - start) < ticks)
+		;
+}
+
+static void check_phase(const char *name, uint16_t expected, uint16_t phase) {
+	uint16_t distance = (phase - expected + PHASE_TOLERANCE) % T6_TICKS_IN_SLOWEST_TICK;
+	printf("# the tick comes at %u, expected %u\n", phase, expected);
+	test_check(name, distance <= 2 * PHASE_TOLERANCE);
+}
+
+static void test_prescaler_phase(void) {
+	test_category("Free-running prescaler");
+	uint16_t running = SLOWEST_PRESCALER | GPT_T4CON_T4R;
+	GPT_T6CON = T6_FASTEST;
+	GPT_T4CON = running;
+	uint16_t phase = measure_phase(&GPT_T4);
+
+	wait_t6_ticks(100);
+	GPT_T4CON = 0;
+	wait_t6_ticks(200);
+	GPT_T4CON = running;
+	uint16_t after_stop = measure_phase(&GPT_T4);
+
+	wait_t6_ticks(150);
+	GPT_T4 = 0x1000;
+	uint16_t after_write = measure_phase(&GPT_T4);
+
+	GPT_T4CON = GPT_T4CON_T4R;
+	wait_t6_ticks(170);
+	GPT_T4CON = running;
+	uint16_t after_other_divider = measure_phase(&GPT_T4);
+
+	wait_t6_ticks(230);
+	GPT_T2CON = SLOWEST_PRESCALER | GPT_T2CON_T2R;
+	uint16_t other_timer = measure_phase(&GPT_T2);
+	GPT_T2CON = 0;
+	GPT_T4CON = 0;
+	stopwatch_init();
+
+	check_phase("a stop does not move the ticks", phase, after_stop);
+	check_phase("a write of the counter does not move the ticks", phase, after_write);
+	check_phase("another divider does not move the ticks", phase, after_other_divider);
+	check_phase("T2 counts at the same moments as T4", phase, other_timer);
+}
+
 int main(void) {
 	test_start("General purpose timers");
 	irq_set_handler(GPT_T2_IRQ, handle_t2);
@@ -461,5 +519,6 @@ int main(void) {
 	test_alternate_reload();
 	test_reload_limits();
 	test_running_changes();
+	test_prescaler_phase();
 	return test_finish();
 }

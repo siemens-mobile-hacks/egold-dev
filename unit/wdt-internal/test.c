@@ -8,6 +8,11 @@
 #define IDLE_T4_TICKS 32500
 #define RESET_TIMEOUT_US 150000
 #define MEMORY_PATTERN 0xA55A
+#define T6_FASTEST (GPT_T6CON_BPS2_DIV2 | GPT_T6CON_T6R)
+#define T6_TICKS_IN_SHORT_TICK 64
+#define T6_TICKS_IN_LONG_TICK 128
+#define PHASE_TOLERANCE 8
+#define SERVICES 8
 
 struct prescaler_case {
 	const char *name;
@@ -94,6 +99,53 @@ static void test_reload(void) {
 	service();
 }
 
+static uint16_t wait_tick(void) {
+	uint16_t count = WDT_WDT;
+	while (WDT_WDT == count)
+		;
+	return GPT_T6;
+}
+
+static void wait_t6_ticks(uint16_t ticks) {
+	uint16_t start = GPT_T6;
+	while ((uint16_t) (GPT_T6 - start) < ticks)
+		;
+}
+
+static void test_prescaler_phase(void) {
+	test_category("Phase of the prescaler");
+	GPT_T6CON = T6_FASTEST;
+	WDT_WDTCON = WDT_WDTCON_WDTIN;
+	uint16_t wrong_ticks = 0;
+	for (uint16_t index = 0; index < SERVICES; index++) {
+		wait_tick();
+		wait_t6_ticks(5 + index * 7);
+		service();
+		uint16_t start = GPT_T6;
+		uint16_t ticks = wait_tick() - start;
+		if (!test_in_range(ticks, T6_TICKS_IN_SHORT_TICK - PHASE_TOLERANCE, T6_TICKS_IN_SHORT_TICK + PHASE_TOLERANCE))
+			wrong_ticks++;
+	}
+
+	WDT_WDTCON = WDT_WDTCON_WDTIN | WDT_WDTCON_WDTPRE;
+	uint16_t tick = wait_tick();
+	wait_t6_ticks(20);
+	WDT_WDTCON = WDT_WDTCON_WDTIN;
+	wait_t6_ticks(20);
+	WDT_WDTCON = WDT_WDTCON_WDTIN | WDT_WDTCON_WDTPRE;
+	uint16_t next_tick = wait_tick() - tick;
+	stopwatch_init();
+	select_slow_clock();
+
+	test_eq_u32("SRVWDT restarts the prescaler", 0, wrong_ticks);
+	service();
+	printf("# %u ticks of T6 between the ticks, expected %u\n", next_tick, T6_TICKS_IN_LONG_TICK);
+	service();
+	test_check("WDTPRE does not restart the prescaler", test_in_range(next_tick,
+		T6_TICKS_IN_LONG_TICK - PHASE_TOLERANCE, T6_TICKS_IN_LONG_TICK + PHASE_TOLERANCE));
+	service();
+}
+
 static void test_late_disable(void) {
 	test_category("DISWDT");
 	__asm__ volatile("diswdt");
@@ -158,6 +210,7 @@ int main(void) {
 		service();
 		test_prescalers();
 		test_reload();
+		test_prescaler_phase();
 		test_late_disable();
 		test_idle();
 		test_reset();

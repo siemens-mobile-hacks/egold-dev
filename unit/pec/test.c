@@ -15,6 +15,8 @@
 #define SEGMENT_START 0x40000UL
 #define T6_FASTEST (GPT_T6CON_BPS2_DIV2 | GPT_T6CON_T6R)
 #define T6_CLOCKS 2
+#define XBUS_RAM 0xE800
+#define XBUS_RAM_WINDOW 0x0E82
 #define INTERNAL_RAM 0xF700UL
 #define EXTERNAL_RAM 0x60000UL
 #define WORD(address) (*(volatile uint16_t __huge *) (address))
@@ -43,6 +45,7 @@ static const struct odd_case ODD_CASES[] = {
 	{ "on-chip SRAM", SEGMENT_START, CORE_TFR_ILLOPA, 0x0012, 0x1102 },
 	{ "external RAM", EXTERNAL_RAM, CORE_TFR_ILLOPA, 0x0012, 0x1134 },
 	{ "internal RAM", INTERNAL_RAM, CORE_TFR_ILLOPA, 0x0012, 0x1102 },
+	{ "X-Bus RAM", XBUS_RAM, CORE_TFR_ILLOPA, 0x0012, 0x1102 },
 	{ "SFR CAPREL", (uint16_t) &GPT_CAPREL, 0, 0x0012, 0x1102 },
 };
 
@@ -394,6 +397,10 @@ static void copy_with_trap(uint32_t from, uint32_t to) {
 }
 
 static void test_odd_address(void) {
+	uint16_t saved_address = XBUS_XADRS1_2;
+	uint16_t saved_control = XBUS_XBCON1_2;
+	XBUS_XADRS1_2 = XBUS_RAM_WINDOW;
+	XBUS_XBCON1_2 = XBUS_XBCON1_0;
 	irq_set_handler(TRAP_CLASS_B, handle_class_b);
 	for (unsigned int index = 0; index < ARRAY_SIZE(ODD_CASES); index++) {
 		const struct odd_case *memory = &ODD_CASES[index];
@@ -413,6 +420,8 @@ static void test_odd_address(void) {
 		test_eq_u32("the trap of an odd destination", CORE_TFR_ILLOPA, trap_flags);
 		test_eq_u32("the word at an odd destination", memory->written, written);
 	}
+	XBUS_XBCON1_2 = saved_control;
+	XBUS_XADRS1_2 = saved_address;
 	test_install_trap_handlers();
 }
 
