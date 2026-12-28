@@ -180,8 +180,8 @@ must not renew its own deadline indefinitely. Run the watchdog test with
 - The C60 has 2 MiB of external RAM, which repeats in a wider window.
   010000–0107FF is the boot ROM and 010800–04FFFF is the internal SRAM.
   Both cover the external RAM; `ROMEN=0` in `SYSCON` uncovers it.
-- Code must not run from the SRAM at 04FFFE into the external RAM at 050000:
-  the core hangs. Data can cross this address.
+- Sequential code must not run from the SRAM at 04FFFE into the external RAM
+  at 050000: the phone loses instructions. Jumps and data can cross this address.
 - B000–BFFF is reserved for the descending R0 stack. The system stack starts
   at FDFE. Startup clears BSS with segmented writes and interrupts off,
   checking the watchdog at segment boundaries. For the LLVM

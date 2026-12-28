@@ -75,7 +75,7 @@ static const struct kernel KERNELS[] = {
 	{ "interrupt", interrupt_old, interrupt_new, kernels_end, 0, MARK_OLD_SEGMENT, FRAME_INTERRUPT },
 };
 
-// The code cannot go from the SRAM to the external RAM: the core hangs, and the manual does not allow it.
+// Sequential code from the SRAM into the external RAM loses instructions, the manual does not support it.
 static const struct boundary BOUNDARIES[] = {
 	{ "SRAM to SRAM", 3 },
 	{ "external RAM to external RAM", 5 },
