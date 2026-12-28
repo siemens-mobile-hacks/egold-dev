@@ -89,6 +89,8 @@ static void test_instruction(const struct instruction_case *instruction) {
 		printf("\n");
 	}
 	test_category(instruction->name);
+	// QEMU runs MUL and DIV as one step: a check for requests inside of them would slow down every such instruction.
+	// Interrupts come after the instruction there, so MULIP is never set.
 	if (test_is_qemu()) {
 		test_skip("an interrupt comes inside the instruction", "QEMU runs MUL and DIV at once");
 	} else {
@@ -122,6 +124,7 @@ static void test_nested_requests(void) {
 	}
 	IRQ_CONTROL(GPT_T3_IRQ) = 0;
 	test_category("Multiplication in an interrupted handler");
+	// QEMU never interrupts a multiplication, see test_instruction().
 	if (test_is_qemu()) {
 		test_skip("both multiplications are interrupted together", "QEMU runs MUL and DIV at once");
 	} else {

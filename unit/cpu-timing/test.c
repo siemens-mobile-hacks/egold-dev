@@ -9,10 +9,12 @@
 #define XBUS_RAM_WINDOW 0x0E82
 #define MEMORIES 4
 #define SRAM_START 0x10800
+#define SRAM_CODE 0x40000
 #define SRAM_LAST_PAGE 0x4FF00
 #define SRAM_END 0x50000
 #define SHORT_BUS_CYCLE 4
 #define LONG_BUS_CYCLE 8
+#define NO_BUS_TIMING "QEMU does not count bus cycles"
 #define KERNEL(name) kernel_ ## name, kernel_ ## name ## _end
 
 struct memory {
@@ -86,7 +88,7 @@ void kernel_call_return_end(void);
 
 // The test itself runs from the on-chip SRAM on the 32-bit local memory bus.
 static const struct memory MEMORY_CASES[MEMORIES] = {
-	{ "on-chip SRAM", 0x40000 },
+	{ "on-chip SRAM", SRAM_CODE },
 	{ "external RAM", 0x60000 },
 	{ "X-Bus RAM", 0xE800 },
 	{ "internal RAM", 0xF700 },
@@ -155,8 +157,19 @@ static bool is_close(uint32_t hundredths, uint16_t clocks) {
 
 static void test_instructions(const struct memory *memory, uint16_t column) {
 	test_category(memory->name);
+	// QEMU counts only the clocks of the instructions. Counting the bus cycles of every fetch would slow down all code,
+	// so only the on-chip SRAM, which adds no clocks, has the right times there.
+	if (test_is_qemu() && memory->address != SRAM_CODE) {
+		test_skip(memory->name, NO_BUS_TIMING);
+		return;
+	}
 	for (unsigned int index = 0; index < ARRAY_SIZE(TIMING_CASES); index++) {
 		const struct timing_case *timing = &TIMING_CASES[index];
+		// The read itself takes a bus cycle, which QEMU does not count.
+		if (test_is_qemu() && timing->kernel == kernel_read_external) {
+			test_skip(timing->name, NO_BUS_TIMING);
+			continue;
+		}
 		uint32_t hundredths = measure_hundredths(memory->address, timing->kernel, timing->kernel_end);
 		uint16_t expected = timing->clocks[column];
 		if (!test_check(timing->name, is_close(hundredths, expected)))
@@ -168,11 +181,21 @@ static void test_local_memory_limits(void) {
 	test_category("Limits of the on-chip SRAM");
 	test_check("the SRAM starts after the boot ROM", is_close(measure_hundredths(SRAM_START, KERNEL(nop)), 2));
 	test_check("the SRAM lasts to the end of the segment 4", is_close(measure_hundredths(SRAM_LAST_PAGE, KERNEL(nop)), 2));
-	test_check("the segment 5 is external", is_close(measure_hundredths(SRAM_END, KERNEL(nop)), 4));
+	// The test finds the external RAM by its slower fetches, and in QEMU all memories are equally fast.
+	if (test_is_qemu()) {
+		test_skip("the segment 5 is external", NO_BUS_TIMING);
+	} else {
+		test_check("the segment 5 is external", is_close(measure_hundredths(SRAM_END, KERNEL(nop)), 4));
+	}
 }
 
 static void test_external_bus(void) {
 	test_category("External bus");
+	// BUSCON changes only the length of the bus cycles, which QEMU does not count.
+	if (test_is_qemu()) {
+		test_skip("bus cycles", NO_BUS_TIMING);
+		return;
+	}
 	uint16_t saved = EBU_BUSCON1_0;
 	for (unsigned int index = 0; index < ARRAY_SIZE(BUS_CASES); index++) {
 		const struct bus_case *bus = &BUS_CASES[index];
@@ -200,7 +223,7 @@ static struct entry_time measure_entry(const struct entry_case *entry, uint16_t 
 }
 
 static uint16_t remove_bus_cycles(uint16_t with_short_cycles, uint16_t with_long_cycles) {
-	uint16_t cycles = (with_long_cycles - with_short_cycles) / (LONG_BUS_CYCLE - SHORT_BUS_CYCLE);
+	int cycles = (int) (with_long_cycles - with_short_cycles) / (LONG_BUS_CYCLE - SHORT_BUS_CYCLE);
 	return with_short_cycles - cycles * SHORT_BUS_CYCLE;
 }
 
@@ -218,10 +241,18 @@ static void test_entries(void) {
 		struct entry_time with_long = measure_entry(entry, LONG_BUS_CYCLE - 2);
 		printf("# %s: entry %u and %u clocks, total %u and %u\n", entry->name, with_short.entry_clocks,
 			with_long.entry_clocks, with_short.total_clocks, with_long.total_clocks);
-		test_eq_u32(entry->name, entry->entry_clocks,
-			remove_bus_cycles(with_short.entry_clocks, with_long.entry_clocks));
-		test_eq_u32("with the return", entry->total_clocks,
-			remove_bus_cycles(with_short.total_clocks, with_long.total_clocks));
+		// The total agrees in QEMU, but the handler starts 2 clocks later there. The phone probably runs a part of the
+		// entry during the bus cycles that read the vector, and QEMU does not count these cycles.
+		if (test_is_qemu()) {
+			test_skip(entry->name, NO_BUS_TIMING);
+		} else {
+			test_eq_u32(entry->name, entry->entry_clocks,
+				remove_bus_cycles(with_short.entry_clocks, with_long.entry_clocks));
+		}
+		// The difference of two readings of T6 can be one tick off.
+		uint16_t total = remove_bus_cycles(with_short.total_clocks, with_long.total_clocks);
+		test_check("with the return",
+			test_in_range(total, entry->total_clocks - T6_CLOCKS, entry->total_clocks + T6_CLOCKS));
 	}
 	CORE_PSW &= ~CORE_PSW_IEN;
 	test_settle();

@@ -312,7 +312,13 @@ static void test_entry_delays(void) {
 	uint16_t clocks = (entry_stamp - start) * T6_CLOCKS;
 	stopwatch_init();
 	printf("# %u clocks from the request to the first read in the handler\n", clocks);
-	test_check("the entry takes 26-40 clocks", test_in_range(clocks, 26, 40));
+	// The entry reads the vector from the external RAM. QEMU does not count these bus cycles, so the entry takes
+	// 22 clocks there.
+	if (test_is_qemu()) {
+		test_skip("the entry takes 26-40 clocks", "QEMU does not count bus cycles");
+	} else {
+		test_check("the entry takes 26-40 clocks", test_in_range(clocks, 26, 40));
+	}
 
 	irq_set_handler(FIRST_IRQ, handle_first);
 	event_count = 0;

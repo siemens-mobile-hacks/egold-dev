@@ -118,8 +118,16 @@ static void test_locked_requests(void) {
 	IRQ_CONTROL(GPT_T4_IRQ) = 0;
 
 	test_eq_u32("without a trap three more instructions run", 3, without_trap);
-	for (unsigned int index = 0; index < ARRAY_SIZE(FAULT_CASES); index++)
-		test_eq_u32(FAULT_CASES[index].name, 1, counts[index]);
+	for (unsigned int index = 0; index < ARRAY_SIZE(FAULT_CASES); index++) {
+		// After RETI the phone runs one or two instructions before the next interrupt, probably depending on the phase
+		// of the arbitration. Tracking this phase would need the clock of every instruction and slow down all code,
+		// so QEMU always runs two.
+		if (test_is_qemu()) {
+			test_skip(FAULT_CASES[index].name, "QEMU has no phase of the interrupt arbitration");
+		} else {
+			test_eq_u32(FAULT_CASES[index].name, 1, counts[index]);
+		}
+	}
 }
 
 static void test_two_traps(void) {

@@ -444,15 +444,27 @@ static uint16_t measure_transfers(uint32_t from, uint32_t to) {
 	return (with_transfers - without_transfers) * T6_CLOCKS;
 }
 
+// The difference of two readings of T6 can be one tick off.
+static void check_cost(const char *name, uint16_t transfer_clocks, uint32_t from, uint32_t to) {
+	uint16_t expected = transfer_clocks * TIMED_REQUESTS;
+	uint16_t clocks = measure_transfers(from, to);
+	printf("# %u clocks for %u transfers\n", clocks, TIMED_REQUESTS);
+	test_check(name, test_in_range(clocks, expected - T6_CLOCKS, expected + T6_CLOCKS));
+}
+
 static void test_cost(void) {
 	test_category("Clocks that a transfer takes from the core");
 	uint32_t sram = (uint32_t) source;
 	uint32_t capture = (uint16_t) &GPT_CAPREL;
-	test_eq_u32("internal RAM to internal RAM", 2 * TIMED_REQUESTS,
-		measure_transfers(INTERNAL_RAM, INTERNAL_RAM + 2));
-	test_eq_u32("on-chip SRAM to internal RAM", 2 * TIMED_REQUESTS, measure_transfers(sram, INTERNAL_RAM));
-	test_eq_u32("SFR to internal RAM", 2 * TIMED_REQUESTS, measure_transfers(capture, INTERNAL_RAM));
-	test_eq_u32("external RAM to internal RAM", 6 * TIMED_REQUESTS, measure_transfers(EXTERNAL_RAM, INTERNAL_RAM));
+	check_cost("internal RAM to internal RAM", 2, INTERNAL_RAM, INTERNAL_RAM + 2);
+	check_cost("on-chip SRAM to internal RAM", 2, sram, INTERNAL_RAM);
+	check_cost("SFR to internal RAM", 2, capture, INTERNAL_RAM);
+	// Most of this time is the bus cycle of the read, which QEMU does not count.
+	if (test_is_qemu()) {
+		test_skip("external RAM to internal RAM", "QEMU does not count bus cycles");
+	} else {
+		check_cost("external RAM to internal RAM", 6, EXTERNAL_RAM, INTERNAL_RAM);
+	}
 }
 
 int main(void) {

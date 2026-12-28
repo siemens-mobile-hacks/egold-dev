@@ -225,6 +225,8 @@ static void test_interrupted_division(void) {
 		}
 	}
 	IRQ_CONTROL(GPT_T4_IRQ) = 0;
+	// QEMU runs a division as one step: a check for requests inside of it would slow down every division.
+	// The interrupt comes after the division there.
 	if (test_is_qemu()) {
 		test_skip("the interrupt comes inside a division", "QEMU runs MUL and DIV at once");
 	} else {
