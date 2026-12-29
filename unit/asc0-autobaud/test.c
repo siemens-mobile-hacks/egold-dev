@@ -11,6 +11,7 @@
 #define DETECTION_PART_US 50000
 #define CHARACTER_TIMEOUT_MS 40
 #define NOT_RECEIVED 0xFFFF
+#define FIXED_BAUD_RATE "QEMU models autobaud at fixed 115200 baud with 8N1 frames"
 
 // 26 MHz * 218 / 512 is 0.1% above the 11.0592 MHz of the standard rates.
 #define STANDARD_DIVIDER 218
@@ -172,6 +173,11 @@ static void check_detection(const struct autobaud_case *autobaud, const struct a
 
 static void test_cases(void) {
 	for (unsigned int index = 0; index < ARRAY_SIZE(CASES); index++) {
+		// The serial line of QEMU has no settings of its own.
+		if (test_is_qemu() && CASES[index].baud_rate != 115200) {
+			test_skip(CASES[index].name, FIXED_BAUD_RATE);
+			continue;
+		}
 		struct autobaud_result result;
 		detect(&CASES[index], 0, STANDARD_DIVIDER, "", &result);
 		test_category(CASES[index].name);
@@ -180,6 +186,11 @@ static void test_cases(void) {
 }
 
 static void test_divider(void) {
+	// QEMU sends at 115200 baud, not at the 9600 baud of this case.
+	if (test_is_qemu()) {
+		test_skip("9600 baud with a divider clock 2 times higher", FIXED_BAUD_RATE);
+		return;
+	}
 	struct autobaud_result result;
 	detect(&AT_CASE, 0, 2 * STANDARD_DIVIDER, "", &result);
 	test_category("9600 baud with a divider clock 2 times higher");
@@ -223,6 +234,11 @@ static void test_interrupts(void) {
 
 // The loss comes only after a second character with the parity bit 0.
 static void test_lost_character(void) {
+	// The serial line of QEMU has no parity bit.
+	if (test_is_qemu()) {
+		test_skip("First character after a detection", FIXED_BAUD_RATE);
+		return;
+	}
 	struct autobaud_result first;
 	struct autobaud_result single;
 	struct autobaud_result again;

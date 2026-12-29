@@ -100,6 +100,11 @@ static void test_stream(void) {
 }
 
 static void test_receive_case(const struct receive_case *receive) {
+	// The serial line of QEMU carries only whole characters.
+	if (test_is_qemu() && receive->value == 0) {
+		test_skip(receive->name, "QEMU cannot send a break");
+		return;
+	}
 	uint16_t saved = start_receiver(receive->command, receive->control);
 	wait_for_silence();
 	uint16_t errors = ASC0_CON & ERROR_FLAGS;
