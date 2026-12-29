@@ -7,6 +7,8 @@ type Port = Pick<AsyncSerialPort, "write" | "readByte" | "setSignals" | "drain">
 type LineSettings = { baudRate: number; parity: "none" | "even" | "odd" };
 
 const PARITIES = new Map<string, LineSettings["parity"]>([["8N1", "none"], ["8E1", "even"], ["8O1", "odd"]]);
+// The Mask ROM waits about 50 ms for the sync byte. It takes a second byte after its answer for the loader size.
+const SYNC_INTERVAL_MS = 25;
 const REPLY_TIMEOUT_MS = 3000;
 const IMAGE_BYTE_TIMEOUT_MS = 0.5;
 const CONSOLE_LINE: LineSettings = { baudRate: 115200, parity: "none" };
@@ -58,7 +60,7 @@ async function connect(port: Port, options: IgnitionOptions) {
 				nextToggle = now + (ignition ? IGNITION_ON_MS : IGNITION_OFF_MS);
 			}
 			await port.write(Buffer.from([0x55]));
-			if (await port.readByte(5) === 0xa0)
+			if (await port.readByte(SYNC_INTERVAL_MS) === 0xa0)
 				return;
 		}
 	} finally {

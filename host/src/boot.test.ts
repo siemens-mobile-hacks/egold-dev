@@ -75,7 +75,7 @@ for (const invert of [false, true]) {
 			async readByte(timeout) {
 				if (now >= 750)
 					return port.readByte();
-				assert.equal(timeout, 5);
+				assert.equal(timeout, 25);
 				now += timeout;
 				return -1;
 			},
