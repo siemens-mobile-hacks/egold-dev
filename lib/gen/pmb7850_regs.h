@@ -4,6 +4,8 @@
 
 // GPIO numbers
 #define	GPIO_P4_1	3649
+#define	GPIO_P6_12	3692
+#define	GPIO_P6_13	3693
 #define	GPIO_P7_3	3715
 #define	GPIO_P7_4	3716
 
@@ -23,62 +25,65 @@
 #define	ASC1_RX_IRQ			IRQ_ITC(57)
 #define	ASC1_ERR_IRQ		IRQ_ITC(58)
 #define	ASC1_TBUF_IRQ		IRQ_ITC(59)
+#define	SIM_OK_IRQ			IRQ_ITC(68)
+#define	SIM_ERR_IRQ			IRQ_ITC(69)
 #define	ASC0_TBUF_IRQ		IRQ_ITC(71)
 #define	ASC0_ABSTART_IRQ	IRQ_ITC(72)
 #define	PEC_EOP_IRQ			IRQ_ITC(76)
+#define	I2C_IRQ				IRQ_ITC(80)
 #define	ASC0_ABDET_IRQ		IRQ_ITC(82)
 
 
 // ASC0
-// Asynchronous/synchronous serial interface ASC with FIFOs, autobaud detection and flow control (see ip/ifx/USART)
+// USART interface (see ASCx in TC1766 datasheet)
 /* Autobaud status */
 #define	ASC0_ABSTAT						MMIO16(0xF0B8)
-#define	ASC0_ABSTAT_FCSDET				BIT(0)			 // First character is a small letter
-#define	ASC0_ABSTAT_FCCDET				BIT(1)			 // First character is a capital letter
-#define	ASC0_ABSTAT_SCSDET				BIT(2)			 // Second character is a small letter
-#define	ASC0_ABSTAT_SCCDET				BIT(3)			 // Second character is a capital letter
-#define	ASC0_ABSTAT_DETWAIT				BIT(4)			 // Autobaud detection waits for the first character
+#define	ASC0_ABSTAT_FCSDET				BIT(0)			 // First character with small letter detected
+#define	ASC0_ABSTAT_FCCDET				BIT(1)			 // First character with capital letter detected
+#define	ASC0_ABSTAT_SCSDET				BIT(2)			 // Second character with small letter detected
+#define	ASC0_ABSTAT_SCCDET				BIT(3)			 // Second character with capital letter detected
+#define	ASC0_ABSTAT_DETWAIT				BIT(4)			 // Autobaud detect is waiting
 
 /* FIFO status */
 #define	ASC0_FSTAT						MMIO16(0xF0BA)
-#define	ASC0_FSTAT_RXFFL				GENMASK(5, 0)	 // Receive FIFO filling level
+#define	ASC0_FSTAT_RXFFL				GENMASK(5, 0)	 // Receive FIFO filling level mask
 #define	ASC0_FSTAT_RXFFL_SHIFT			0
-#define	ASC0_FSTAT_TXFFL				GENMASK(13, 8)	 // Transmit FIFO filling level
+#define	ASC0_FSTAT_TXFFL				GENMASK(13, 8)	 // Transmit FIFO filling level mask
 #define	ASC0_FSTAT_TXFFL_SHIFT			8
 
 /* Transmit FIFO control */
 #define	ASC0_TXFCON						MMIO16(0xF0C4)
-#define	ASC0_TXFCON_TXFEN				BIT(0)			 // FIFO enable
-#define	ASC0_TXFCON_TXFFLU				BIT(1)			 // FIFO flush
-#define	ASC0_TXFCON_TXTMEN				BIT(2)			 // Transparent mode enable
-#define	ASC0_TXFCON_TXFITL				GENMASK(13, 8)	 // Interrupt trigger level
+#define	ASC0_TXFCON_TXFEN				BIT(0)			 // Transmit FIFO enable
+#define	ASC0_TXFCON_TXFFLU				BIT(1)			 // Transmit FIFO flush
+#define	ASC0_TXFCON_TXTMEN				BIT(2)			 // Transmit FIFO transparent mode enable
+#define	ASC0_TXFCON_TXFITL				GENMASK(13, 8)	 // Transmit FIFO interrupt trigger level
 #define	ASC0_TXFCON_TXFITL_SHIFT		8
 
 /* Receive FIFO control */
 #define	ASC0_RXFCON						MMIO16(0xF0C6)
-#define	ASC0_RXFCON_RXFEN				BIT(0)			 // FIFO enable
-#define	ASC0_RXFCON_RXFFLU				BIT(1)			 // FIFO flush
-#define	ASC0_RXFCON_RXTMEN				BIT(2)			 // Transparent mode enable
-#define	ASC0_RXFCON_RXFITL				GENMASK(13, 8)	 // Interrupt trigger level
+#define	ASC0_RXFCON_RXFEN				BIT(0)			 // Receive FIFO enable
+#define	ASC0_RXFCON_RXFFLU				BIT(1)			 // Receive FIFO flush
+#define	ASC0_RXFCON_RXTMEN				BIT(2)			 // Receive FIFO transparent mode enable
+#define	ASC0_RXFCON_RXFITL				GENMASK(13, 8)	 // Receive FIFO interrupt trigger level
 #define	ASC0_RXFCON_RXFITL_SHIFT		8
 
 /* Autobaud control */
 #define	ASC0_ABCON						MMIO16(0xF1B8)
 #define	ASC0_ABCON_ABEN					BIT(0)			 // Autobaud detection enable
-#define	ASC0_ABCON_AUREN				BIT(1)			 // Automatic control of the receiver enable
-#define	ASC0_ABCON_ABSTEN				BIT(2)			 // Start of autobaud detection interrupt enable
-#define	ASC0_ABCON_ABDETEN				BIT(3)			 // Autobaud detected interrupt enable
+#define	ASC0_ABCON_AUREN				BIT(1)			 // Auto control of CON.REN (too complex for here)
+#define	ASC0_ABCON_ABSTEN				BIT(2)			 // Start of autobaud detect interrupt (0: dis; 1: en)
+#define	ASC0_ABCON_ABDETEN				BIT(3)			 // Autobaud detection interrupt enable (0: dis; 1: en)
 #define	ASC0_ABCON_FCDETEN				BIT(4)			 // Autobaud detected interrupt already after the first character
 #define	ASC0_ABCON_ABEM_ECHO_DET		BIT(8)			 // Autobaud echo mode enabled during detection
 #define	ASC0_ABCON_ABEM_ECHO_ALWAYS		BIT(9)			 // Autobaud echo mode always enabled
-#define	ASC0_ABCON_TXINV				BIT(10)			 // Transmitter inversion
-#define	ASC0_ABCON_RXINV				BIT(11)			 // Receiver inversion
+#define	ASC0_ABCON_TXINV				BIT(10)			 // Transmit invert enable (0: disable; 1: enable)
+#define	ASC0_ABCON_RXINV				BIT(11)			 // Receive invert enable (0: disable; 1: enable)
 
 /* IrDA pulse mode and width */
 #define	ASC0_PMW						MMIO16(0xFEAA)
-#define	ASC0_PMW_PW_VALUE				GENMASK(7, 0)	 // Pulse width
+#define	ASC0_PMW_PW_VALUE				GENMASK(7, 0)	 // IrDA Pulse Width Value
 #define	ASC0_PMW_PW_VALUE_SHIFT			0
-#define	ASC0_PMW_IRPW					BIT(8)			 // Pulse width selection
+#define	ASC0_PMW_IRPW					BIT(8)			 // IrDA Pulse Width Selection
 #define	ASC0_PMW_IRPW_BIT_TIME_3_16		0x0
 #define	ASC0_PMW_IRPW_PW_VALUE			0x100
 
@@ -94,17 +99,17 @@
 
 /* Baud rate timer reload */
 #define	ASC0_BG							MMIO16(0xFEB4)
-#define	ASC0_BG_BR_VALUE				GENMASK(12, 0)	 // Reload value
+#define	ASC0_BG_BR_VALUE				GENMASK(12, 0)	 // Baud rate timer reload value
 #define	ASC0_BG_BR_VALUE_SHIFT			0
 
 /* Fractional divider */
 #define	ASC0_FDV						MMIO16(0xFEB6)
-#define	ASC0_FDV_FD_VALUE				GENMASK(8, 0)	 // Divider value
+#define	ASC0_FDV_FD_VALUE				GENMASK(8, 0)	 // Fractional divider value
 #define	ASC0_FDV_FD_VALUE_SHIFT			0
 
 /* Control */
 #define	ASC0_CON						MMIO16(0xFFB0)
-#define	ASC0_CON_M						GENMASK(2, 0)	 // Mode
+#define	ASC0_CON_M						GENMASK(2, 0)	 // ASC Mode Control.
 #define	ASC0_CON_M_SHIFT				0
 #define	ASC0_CON_M_SYNC_8BIT			0x0
 #define	ASC0_CON_M_ASYNC_8BIT			0x1
@@ -113,25 +118,25 @@
 #define	ASC0_CON_M_ASYNC_9BIT			0x4
 #define	ASC0_CON_M_ASYNC_WAKE_UP_8BIT	0x5
 #define	ASC0_CON_M_ASYNC_PARITY_8BIT	0x7
-#define	ASC0_CON_STP					BIT(3)			 // Number of stop bits
+#define	ASC0_CON_STP					BIT(3)			 // Number of stop bits (0: 1 stop bit; 1: two stop bits)
 #define	ASC0_CON_STP_ONE				0x0
 #define	ASC0_CON_STP_TWO				0x8
-#define	ASC0_CON_REN					BIT(4)			 // Receiver enable
-#define	ASC0_CON_PEN					BIT(5)			 // Parity check enable, inverts the received data in the IrDA mode
-#define	ASC0_CON_FEN					BIT(6)			 // Framing check enable
-#define	ASC0_CON_OEN					BIT(7)			 // Overrun check enable
+#define	ASC0_CON_REN					BIT(4)			 // Receiver bit enable (0: disable; 1: enable)
+#define	ASC0_CON_PEN					BIT(5)			 // Parity check enable (0: ignore; 1: check), inverts the received data in the IrDA mode
+#define	ASC0_CON_FEN					BIT(6)			 // Framing error check (0: ignore; 1: check)
+#define	ASC0_CON_OEN					BIT(7)			 // Overrun check enable (0: ignore; 1: check)
 #define	ASC0_CON_PE						BIT(8)			 // Parity error flag
 #define	ASC0_CON_FE						BIT(9)			 // Framing error flag
 #define	ASC0_CON_OE						BIT(10)			 // Overrun error flag
-#define	ASC0_CON_FDE					BIT(11)			 // Fractional divider enable
-#define	ASC0_CON_ODD					BIT(12)			 // Odd parity
-#define	ASC0_CON_BRS					BIT(13)			 // Prescaler selection
+#define	ASC0_CON_FDE					BIT(11)			 // Fraction divider enable (0: disable; 1: enable)
+#define	ASC0_CON_ODD					BIT(12)			 // Parity selection (0: even; 1: odd)
+#define	ASC0_CON_BRS					BIT(13)			 // Baudrate selection (0: Pre-scaler /2; 1: Pre-scaler / 3)
 #define	ASC0_CON_BRS_DIV2				0x0
 #define	ASC0_CON_BRS_DIV3				0x2000
-#define	ASC0_CON_LB						BIT(14)			 // Loop-back mode
-#define	ASC0_CON_CON_R					BIT(15)			 // Baud rate generator run
+#define	ASC0_CON_LB						BIT(14)			 // Loopback mode (0: disable; 1: enable)
+#define	ASC0_CON_CON_R					BIT(15)			 // Baud rate generator run control (0: disable; 1: enable)
 
-/* Module identification */
+/* Module Identifier Register */
 #define	ASC0_ID							MMIO16(0xFFF6)
 #define	ASC0_ID_REV						GENMASK(4, 0)	 // Module revision
 #define	ASC0_ID_REV_SHIFT				0
@@ -142,28 +147,28 @@
 
 
 // ASC1
-// Asynchronous/synchronous serial interface ASC with FIFOs, autobaud detection and flow control (see ip/ifx/USART)
+// USART interface (see ASCx in TC1766 datasheet)
 /* Transmit FIFO control */
 #define	ASC1_TXFCON						MMIO16(0xF0A4)
-#define	ASC1_TXFCON_TXFEN				BIT(0)			 // FIFO enable
-#define	ASC1_TXFCON_TXFFLU				BIT(1)			 // FIFO flush
-#define	ASC1_TXFCON_TXTMEN				BIT(2)			 // Transparent mode enable
-#define	ASC1_TXFCON_TXFITL				GENMASK(13, 8)	 // Interrupt trigger level
+#define	ASC1_TXFCON_TXFEN				BIT(0)			 // Transmit FIFO enable
+#define	ASC1_TXFCON_TXFFLU				BIT(1)			 // Transmit FIFO flush
+#define	ASC1_TXFCON_TXTMEN				BIT(2)			 // Transmit FIFO transparent mode enable
+#define	ASC1_TXFCON_TXFITL				GENMASK(13, 8)	 // Transmit FIFO interrupt trigger level
 #define	ASC1_TXFCON_TXFITL_SHIFT		8
 
 /* Receive FIFO control */
 #define	ASC1_RXFCON						MMIO16(0xF0A6)
-#define	ASC1_RXFCON_RXFEN				BIT(0)			 // FIFO enable
-#define	ASC1_RXFCON_RXFFLU				BIT(1)			 // FIFO flush
-#define	ASC1_RXFCON_RXTMEN				BIT(2)			 // Transparent mode enable
-#define	ASC1_RXFCON_RXFITL				GENMASK(13, 8)	 // Interrupt trigger level
+#define	ASC1_RXFCON_RXFEN				BIT(0)			 // Receive FIFO enable
+#define	ASC1_RXFCON_RXFFLU				BIT(1)			 // Receive FIFO flush
+#define	ASC1_RXFCON_RXTMEN				BIT(2)			 // Receive FIFO transparent mode enable
+#define	ASC1_RXFCON_RXFITL				GENMASK(13, 8)	 // Receive FIFO interrupt trigger level
 #define	ASC1_RXFCON_RXFITL_SHIFT		8
 
 /* FIFO status */
 #define	ASC1_FSTAT						MMIO16(0xF0BE)
-#define	ASC1_FSTAT_RXFFL				GENMASK(5, 0)	 // Receive FIFO filling level
+#define	ASC1_FSTAT_RXFFL				GENMASK(5, 0)	 // Receive FIFO filling level mask
 #define	ASC1_FSTAT_RXFFL_SHIFT			0
-#define	ASC1_FSTAT_TXFFL				GENMASK(13, 8)	 // Transmit FIFO filling level
+#define	ASC1_FSTAT_TXFFL				GENMASK(13, 8)	 // Transmit FIFO filling level mask
 #define	ASC1_FSTAT_TXFFL_SHIFT			8
 
 /* Transmit buffer */
@@ -178,25 +183,25 @@
 
 /* Baud rate timer reload */
 #define	ASC1_BG							MMIO16(0xFE74)
-#define	ASC1_BG_BR_VALUE				GENMASK(12, 0)	 // Reload value
+#define	ASC1_BG_BR_VALUE				GENMASK(12, 0)	 // Baud rate timer reload value
 #define	ASC1_BG_BR_VALUE_SHIFT			0
 
 /* Fractional divider */
 #define	ASC1_FDV						MMIO16(0xFE76)
-#define	ASC1_FDV_FD_VALUE				GENMASK(8, 0)	 // Divider value
+#define	ASC1_FDV_FD_VALUE				GENMASK(8, 0)	 // Fractional divider value
 #define	ASC1_FDV_FD_VALUE_SHIFT			0
 
 /* IrDA pulse mode and width */
 #define	ASC1_PMW						MMIO16(0xFEAC)
-#define	ASC1_PMW_PW_VALUE				GENMASK(7, 0)	 // Pulse width
+#define	ASC1_PMW_PW_VALUE				GENMASK(7, 0)	 // IrDA Pulse Width Value
 #define	ASC1_PMW_PW_VALUE_SHIFT			0
-#define	ASC1_PMW_IRPW					BIT(8)			 // Pulse width selection
+#define	ASC1_PMW_IRPW					BIT(8)			 // IrDA Pulse Width Selection
 #define	ASC1_PMW_IRPW_BIT_TIME_3_16		0x0
 #define	ASC1_PMW_IRPW_PW_VALUE			0x100
 
 /* Control */
 #define	ASC1_CON						MMIO16(0xFFB8)
-#define	ASC1_CON_M						GENMASK(2, 0)	 // Mode
+#define	ASC1_CON_M						GENMASK(2, 0)	 // ASC Mode Control.
 #define	ASC1_CON_M_SHIFT				0
 #define	ASC1_CON_M_SYNC_8BIT			0x0
 #define	ASC1_CON_M_ASYNC_8BIT			0x1
@@ -205,25 +210,25 @@
 #define	ASC1_CON_M_ASYNC_9BIT			0x4
 #define	ASC1_CON_M_ASYNC_WAKE_UP_8BIT	0x5
 #define	ASC1_CON_M_ASYNC_PARITY_8BIT	0x7
-#define	ASC1_CON_STP					BIT(3)			 // Number of stop bits
+#define	ASC1_CON_STP					BIT(3)			 // Number of stop bits (0: 1 stop bit; 1: two stop bits)
 #define	ASC1_CON_STP_ONE				0x0
 #define	ASC1_CON_STP_TWO				0x8
-#define	ASC1_CON_REN					BIT(4)			 // Receiver enable
-#define	ASC1_CON_PEN					BIT(5)			 // Parity check enable, inverts the received data in the IrDA mode
-#define	ASC1_CON_FEN					BIT(6)			 // Framing check enable
-#define	ASC1_CON_OEN					BIT(7)			 // Overrun check enable
+#define	ASC1_CON_REN					BIT(4)			 // Receiver bit enable (0: disable; 1: enable)
+#define	ASC1_CON_PEN					BIT(5)			 // Parity check enable (0: ignore; 1: check), inverts the received data in the IrDA mode
+#define	ASC1_CON_FEN					BIT(6)			 // Framing error check (0: ignore; 1: check)
+#define	ASC1_CON_OEN					BIT(7)			 // Overrun check enable (0: ignore; 1: check)
 #define	ASC1_CON_PE						BIT(8)			 // Parity error flag
 #define	ASC1_CON_FE						BIT(9)			 // Framing error flag
 #define	ASC1_CON_OE						BIT(10)			 // Overrun error flag
-#define	ASC1_CON_FDE					BIT(11)			 // Fractional divider enable
-#define	ASC1_CON_ODD					BIT(12)			 // Odd parity
-#define	ASC1_CON_BRS					BIT(13)			 // Prescaler selection
+#define	ASC1_CON_FDE					BIT(11)			 // Fraction divider enable (0: disable; 1: enable)
+#define	ASC1_CON_ODD					BIT(12)			 // Parity selection (0: even; 1: odd)
+#define	ASC1_CON_BRS					BIT(13)			 // Baudrate selection (0: Pre-scaler /2; 1: Pre-scaler / 3)
 #define	ASC1_CON_BRS_DIV2				0x0
 #define	ASC1_CON_BRS_DIV3				0x2000
-#define	ASC1_CON_LB						BIT(14)			 // Loop-back mode
-#define	ASC1_CON_CON_R					BIT(15)			 // Baud rate generator run
+#define	ASC1_CON_LB						BIT(14)			 // Loopback mode (0: disable; 1: enable)
+#define	ASC1_CON_CON_R					BIT(15)			 // Baud rate generator run control (0: disable; 1: enable)
 
-/* Module identification */
+/* Module Identifier Register */
 #define	ASC1_ID							MMIO16(0xFFF4)
 #define	ASC1_ID_REV						GENMASK(4, 0)	 // Module revision
 #define	ASC1_ID_REV_SHIFT				0
@@ -234,7 +239,7 @@
 
 
 // CAPCOM1
-// Capture/compare unit with 8 channels and 2 timers (see ip/ifx/CAPCOM)
+// CAPture/COMpare (see drivers/clocksource/xgold_capcom_timer.c)
 /* Capture/compare values of the channels 0-7 */
 #define	CAPCOM1_CC7								MMIO16(0xFE8E)
 
@@ -250,6 +255,8 @@
 #define	CAPCOM1_T01CON_T0M_TIMER				0x0
 #define	CAPCOM1_T01CON_T0M_COUNTER				0x8
 #define	CAPCOM1_T01CON_T0R						BIT(6)			 // Timer T0 run
+#define	CAPCOM1_T01CON_T0R_DISABLED				0x0
+#define	CAPCOM1_T01CON_T0R_ENABLED				0x40
 #define	CAPCOM1_T01CON_T1I						GENMASK(10, 8)	 // Timer T1 input selection: the prescaler in timer mode, the edge in counter mode
 #define	CAPCOM1_T01CON_T1I_SHIFT				8
 #define	CAPCOM1_T01CON_T1I_OVERFLOW_UNDERFLOW	0x0
@@ -260,6 +267,8 @@
 #define	CAPCOM1_T01CON_T1M_TIMER				0x0
 #define	CAPCOM1_T01CON_T1M_COUNTER				0x800
 #define	CAPCOM1_T01CON_T1R						BIT(14)			 // Timer T1 run
+#define	CAPCOM1_T01CON_T1R_DISABLED				0x0
+#define	CAPCOM1_T01CON_T1R_ENABLED				0x4000
 
 /* Module identification */
 #define	CAPCOM1_ID								MMIO16(0xFFEC)
@@ -270,7 +279,7 @@
 
 
 // CAPCOM2
-// Capture/compare unit with 8 channels and 2 timers (see ip/ifx/CAPCOM)
+// CAPture/COMpare (see drivers/clocksource/xgold_capcom_timer.c)
 /* Timer control */
 #define	CAPCOM2_T01CON							MMIO16(0xFF20)
 #define	CAPCOM2_T01CON_T0I						GENMASK(2, 0)	 // Timer T0 input selection: the prescaler in timer mode, the edge in counter mode
@@ -283,6 +292,8 @@
 #define	CAPCOM2_T01CON_T0M_TIMER				0x0
 #define	CAPCOM2_T01CON_T0M_COUNTER				0x8
 #define	CAPCOM2_T01CON_T0R						BIT(6)			 // Timer T0 run
+#define	CAPCOM2_T01CON_T0R_DISABLED				0x0
+#define	CAPCOM2_T01CON_T0R_ENABLED				0x40
 #define	CAPCOM2_T01CON_T1I						GENMASK(10, 8)	 // Timer T1 input selection: the prescaler in timer mode, the edge in counter mode
 #define	CAPCOM2_T01CON_T1I_SHIFT				8
 #define	CAPCOM2_T01CON_T1I_OVERFLOW_UNDERFLOW	0x0
@@ -293,6 +304,8 @@
 #define	CAPCOM2_T01CON_T1M_TIMER				0x0
 #define	CAPCOM2_T01CON_T1M_COUNTER				0x800
 #define	CAPCOM2_T01CON_T1R						BIT(14)			 // Timer T1 run
+#define	CAPCOM2_T01CON_T1R_DISABLED				0x0
+#define	CAPCOM2_T01CON_T1R_ENABLED				0x4000
 
 /* Module identification */
 #define	CAPCOM2_ID								MMIO16(0xFFEE)
@@ -571,47 +584,66 @@
 
 // PORT
 // Ports P0-P8 (C167CR User's Manual) with function selection
+/* Open-drain outputs of the pads */
+#define	PORT_PADOD				MMIO16(0xF09C)
+#define	PORT_PADOD_UNK0			GENMASK(4, 0)
+#define	PORT_PADOD_UNK0_SHIFT	0
+#define	PORT_PADOD_UNK5			BIT(5)			 // Probably the open-drain output of SCL of the I2C, not proven
+#define	PORT_PADOD_SDA			BIT(6)			 // Open-drain output of SDA of the I2C
+
 /* Port P3 function selection, bit 0 */
-#define	PORT_P3ALT0	MMIO16(0xF124)
+#define	PORT_P3ALT0				MMIO16(0xF124)
 
 /* Port P3 function selection, bit 1 */
-#define	PORT_P3ALT1	MMIO16(0xF126)
+#define	PORT_P3ALT1				MMIO16(0xF126)
+
+/* Port P6 function selection, bit 0 */
+#define	PORT_P6ALT0				MMIO16(0xF12C)
+
+/* Port P6 function selection, bit 1 */
+#define	PORT_P6ALT1				MMIO16(0xF12E)
 
 /* Port P7 function selection, bit 0 */
-#define	PORT_P7ALT0	MMIO16(0xF130)
+#define	PORT_P7ALT0				MMIO16(0xF130)
 
 /* Port P7 function selection, bit 1 */
-#define	PORT_P7ALT1	MMIO16(0xF132)
+#define	PORT_P7ALT1				MMIO16(0xF132)
 
 /* Port P8 function selection, bit 0 */
-#define	PORT_P8ALT0	MMIO16(0xF134)
+#define	PORT_P8ALT0				MMIO16(0xF134)
 
 /* Port P8 function selection, bit 1 */
-#define	PORT_P8ALT1	MMIO16(0xF136)
+#define	PORT_P8ALT1				MMIO16(0xF136)
 
 /* Port P3 data */
-#define	PORT_P3		MMIO16(0xFFC4)
+#define	PORT_P3					MMIO16(0xFFC4)
 
 /* Port P3 direction */
-#define	PORT_DP3	MMIO16(0xFFC6)
+#define	PORT_DP3				MMIO16(0xFFC6)
 
 /* Port P4 data */
-#define	PORT_P4		MMIO16(0xFFC8)
+#define	PORT_P4					MMIO16(0xFFC8)
 
 /* Port P4 direction */
-#define	PORT_DP4	MMIO16(0xFFCA)
+#define	PORT_DP4				MMIO16(0xFFCA)
+
+/* Port P6 data */
+#define	PORT_P6					MMIO16(0xFFCC)
+
+/* Port P6 direction */
+#define	PORT_DP6				MMIO16(0xFFCE)
 
 /* Port P7 data */
-#define	PORT_P7		MMIO16(0xFFD0)
+#define	PORT_P7					MMIO16(0xFFD0)
 
 /* Port P7 direction */
-#define	PORT_DP7	MMIO16(0xFFD2)
+#define	PORT_DP7				MMIO16(0xFFD2)
 
 /* Port P8 data */
-#define	PORT_P8		MMIO16(0xFFD4)
+#define	PORT_P8					MMIO16(0xFFD4)
 
 /* Port P8 direction */
-#define	PORT_DP8	MMIO16(0xFFD6)
+#define	PORT_DP8				MMIO16(0xFFD6)
 
 
 // SCCU
@@ -822,8 +854,112 @@
 #define	SCU_SYSCON1_PDCLKDIV_DIV16		0x400
 
 
+// SIM
+// SIM card interface
+/* SIM Interface Identification Register */
+#define	SIM_ID						MMIO16(0xEF48)
+#define	SIM_ID_REV					GENMASK(7, 0)
+#define	SIM_ID_REV_SHIFT			0
+#define	SIM_ID_NUMBER				GENMASK(15, 8)
+#define	SIM_ID_NUMBER_SHIFT			8
+
+/* SIM Control Register */
+#define	SIM_CTRL					MMIO16(0xEF50)
+#define	SIM_CTRL_INCON				BIT(0)			 // 0: direct convention, LSB first, logic 1 is high level; 1: inverse convention, MSB first, logic 1 is low level
+#define	SIM_CTRL_SIMT0				BIT(1)			 // 0: character based mode, used during ATR; 1: instruction mode, the T=0 protocol is handled in hardware
+#define	SIM_CTRL_SIMIOL				BIT(2)			 // 0: SIM I/O is held at low level; 1: SIM I/O line enabled
+#define	SIM_CTRL_SIMEN				BIT(3)			 // SIM interface enable
+#define	SIM_CTRL_SIMVCC				BIT(4)			 // 0: SIM supply voltage is removed (CCVZ high); 1: SIM supply voltage is applied (CCVZ low)
+#define	SIM_CTRL_SIMRST				BIT(5)			 // Level of the SIMRST signal
+#define	SIM_CTRL_ERROFF				BIT(6)			 // Disables error signalling during transmission and reception
+#define	SIM_CTRL_RPTOFF				BIT(7)			 // Switches off character retransmission
+#define	SIM_CTRL_APDWN				BIT(8)			 // Automatic power down of the SIM on a falling edge of CCIN
+#define	SIM_CTRL_SIMPDWN			BIT(9)			 // 0: SIM signals can be controlled manually; 1: SIM is powered down, SIM signals stay disabled, SIMEN is disabled after 5 cycles of 13 MHz
+#define	SIM_CTRL_SIMON				BIT(10)			 // Switches on the 3.25 MHz SIM clock
+#define	SIM_CTRL_CLKSEL				BIT(11)			 // SIM clock, 1.08 MHz must only be used between commands
+#define	SIM_CTRL_CLKSEL_3_25MHZ		0x0
+#define	SIM_CTRL_CLKSEL_1_08MHZ		0x800
+#define	SIM_CTRL_CLKHIGH			BIT(12)			 // 0: SIM clock stops at a low level; 1: SIM clock stops at a high level
+#define	SIM_CTRL_UARTON				BIT(13)			 // Switches on the UART and T=0 clock
+#define	SIM_CTRL_SMCSWACT			BIT(14)			 // 0: data output is connected to SMC_IO, SMC_IOSW is high; 1: inverted data output is connected to SMC_IOSW, SMC_IO is a tri-state input
+
+/* SIM Baud Rate Factor Register, BRF = F / (4 * D) */
+#define	SIM_BRF						MMIO16(0xEF52)
+#define	SIM_BRF_BRF					GENMASK(6, 0)	 // SIM Baud Rate Factor, legal values are 2 to 127
+#define	SIM_BRF_BRF_SHIFT			0
+
+/* SIM Status Register, write 0 to clear PARINT, OVRRUN, T0END and CHTIMEOUT */
+#define	SIM_STATUS					MMIO16(0xEF54)
+#define	SIM_STATUS_UARTOK			BIT(0)			 // UART Ready Interrupt, one byte was received or transmitted without errors
+#define	SIM_STATUS_PARINT			BIT(1)			 // UART Parity Error Interrupt, in receive or transmit direction
+#define	SIM_STATUS_OVRRUN			BIT(2)			 // UART Overrun Error, TX was written before the previous byte was sent or a byte was received before RX was read
+#define	SIM_STATUS_T0END			BIT(3)			 // T=0 Instruction Ended, refer to SW1 and SW2 for the status
+#define	SIM_STATUS_SIMDET			BIT(4)			 // SIM Present Indication, can always be read
+#define	SIM_STATUS_CHTIMEOUT		BIT(5)			 // Character Timer Has Timed Out, in T=0 mode a WWT time out
+
+/* SIM Interrupt Enable Register */
+#define	SIM_IRQEN					MMIO16(0xEF56)
+#define	SIM_IRQEN_ENOKINT			BIT(0)			 // UARTOK Interrupt Enable
+#define	SIM_IRQEN_ENPAR				BIT(1)			 // PARINT Interrupt Enable
+#define	SIM_IRQEN_ENOVR				BIT(2)			 // OVRRUN Interrupt Enable
+#define	SIM_IRQEN_ENT0END			BIT(3)			 // T0END Interrupt Enable
+#define	SIM_IRQEN_ENCHTIMER			BIT(4)			 // Character Timer Interrupt Enable
+#define	SIM_IRQEN_ENBWTTIMER		BIT(5)			 // BWT Timer Interrupt Enable
+
+/* SIM Transmit Register */
+#define	SIM_TX						MMIO16(0xEF58)
+#define	SIM_TX_TX					GENMASK(7, 0)	 // Data byte to be transmitted to the SIM card
+#define	SIM_TX_TX_SHIFT				0
+
+/* SIM Receive Register */
+#define	SIM_RX						MMIO16(0xEF5A)
+#define	SIM_RX_RX					GENMASK(7, 0)	 // Data byte received from the SIM card
+#define	SIM_RX_RX_SHIFT				0
+
+/* SIM Instruction Class Register, a write starts the T=0 instruction, write it after P3 */
+#define	SIM_INS						MMIO16(0xEF5C)
+#define	SIM_INS_INS					GENMASK(7, 0)	 // Instruction code
+#define	SIM_INS_INS_SHIFT			0
+#define	SIM_INS_INSDIR				BIT(8)			 // Instruction Direction, seen from the T=0 controller
+#define	SIM_INS_INSDIR_TRANSMIT		0x0
+#define	SIM_INS_INSDIR_RECEIVE		0x100
+
+/* SIM Parameter 3 Register */
+#define	SIM_P3						MMIO16(0xEF5E)
+#define	SIM_P3_P3					GENMASK(7, 0)	 // Number of bytes to receive or transmit depending on INS.INSDIR
+#define	SIM_P3_P3_SHIFT				0
+
+/* SIM Status Word 1 Register, always holds the last procedure byte sent by the SIM */
+#define	SIM_SW1						MMIO16(0xEF60)
+#define	SIM_SW1_SW1					GENMASK(7, 0)	 // Status Word 1
+#define	SIM_SW1_SW1_SHIFT			0
+
+/* SIM Status Word 2 Register */
+#define	SIM_SW2						MMIO16(0xEF62)
+#define	SIM_SW2_SW2					GENMASK(7, 0)	 // Status Word 2
+#define	SIM_SW2_SW2_SHIFT			0
+
+/* SIM Receive Spacing Register */
+#define	SIM_RXSPC					MMIO16(0xEF64)
+#define	SIM_RXSPC_RXSPC				GENMASK(7, 0)	 // Spacing between a received command response character and the next transmitted character, in 1/16 ETU
+#define	SIM_RXSPC_RXSPC_SHIFT		0
+
+/* SIM Transmit Spacing Register */
+#define	SIM_TXSPC					MMIO16(0xEF66)
+#define	SIM_TXSPC_TXSPC				GENMASK(7, 0)	 // Extra spacing between successive transmitted characters for the character, T=0 mode, in ETU
+#define	SIM_TXSPC_TXSPC_SHIFT		0
+
+/* SIM Character Timer Register 1, bits 15:0 of the timer in ETU */
+#define	SIM_CHTIMER1				MMIO16(0xEF6A)
+
+/* SIM Character Timer Register 2 */
+#define	SIM_CHTIMER2				MMIO16(0xEF6C)
+#define	SIM_CHTIMER2_CHTIMER		GENMASK(7, 0)	 // SIM Character Timer, bits 23:16
+#define	SIM_CHTIMER2_CHTIMER_SHIFT	0
+
+
 // SSC
-// High-speed synchronous serial interface with FIFOs (see ip/ifx/SSC)
+// SSC, an SPI controller (see SSC0 in lantiq)
 /* Module identification */
 #define	SSC_ID				MMIO16(0xF044)
 #define	SSC_ID_REV			GENMASK(7, 0)
@@ -866,6 +1002,200 @@
 #define	WDT_WDTCON_WDTPRE		BIT(7)			 // Input prescaler
 #define	WDT_WDTCON_WDTREL		GENMASK(15, 8)	 // Reload value of the high byte
 #define	WDT_WDTCON_WDTREL_SHIFT	8
+
+
+// I2C
+// I2C master interface for a single-master bus, 64-byte transmit buffer, 1-byte receive buffer
+#define	I2C_TXBUF_BASE		0xEC80
+#define	I2C_TXBUF_SIZE		0x80
+#define	I2C_TXBUF(n)		MMIO16(I2C_TXBUF_BASE + ((n) * 0x2))
+
+/* Module identification */
+#define	I2C_ID				MMIO16(0xEC08)
+#define	I2C_ID_REV			GENMASK(7, 0)
+#define	I2C_ID_REV_SHIFT	0
+#define	I2C_ID_NUMBER		GENMASK(15, 8)
+#define	I2C_ID_NUMBER_SHIFT	8
+
+/* Control */
+#define	I2C_CON				MMIO16(0xEC10)
+#define	I2C_CON_DONE_IE		BIT(0)									 // Interrupt at the end of the transfer
+#define	I2C_CON_RXRDY_IE	BIT(1)									 // Interrupt at a received byte
+#define	I2C_CON_ERROR_IE	BIT(2)									 // Interrupt at a missing acknowledge
+#define	I2C_CON_UNK3		BIT(3)
+#define	I2C_CON_SERIAL		BIT(4)									 // Clock and data only: no start, no acknowledge and no stop condition
+#define	I2C_CON_SHIFT_UP	BIT(5)									 // Shift from the first bit to the higher bits
+#define	I2C_CON_UNK6		BIT(6)									 // No effect found
+#define	I2C_CON_RESET		BIT(7)									 // Stops the transfer and clears STAT, the other registers keep their values
+#define	I2C_CON_BITS		GENMASK(11, 8)							 // Number of the data bits in a word minus 1
+#define	I2C_CON_BITS_SHIFT	8
+#define	I2C_CON_UNK12		BIT(12)									 // The firmware sets it, no effect found
+
+/* Transfer status, the software can set and clear the flags */
+#define	I2C_STAT			MMIO16(0xEC12)
+#define	I2C_STAT_BUSY		BIT(0)									 // Write 1 to start a transfer, 0 after its end. Write 0 does not stop a running transfer
+#define	I2C_STAT_DONE		BIT(1)									 // End of the transfer, also set after a received byte and after an error
+#define	I2C_STAT_RXRDY		BIT(2)									 // Data receive completed, the byte is in RXB
+#define	I2C_STAT_ERROR		BIT(3)									 // No acknowledge. The unit drops the other words and sends a stop condition
+
+/* Length of the transfer */
+#define	I2C_LEN				MMIO16(0xEC14)
+#define	I2C_LEN_LEN			GENMASK(5, 0)							 // Number of the words minus 1
+#define	I2C_LEN_LEN_SHIFT	0
+
+/* Receive buffer */
+#define	I2C_RXB				MMIO16(0xEC16)
+#define	I2C_RXB_RX			GENMASK(7, 0)							 // Received byte
+#define	I2C_RXB_RX_SHIFT	0
+
+/* Serial clock */
+#define	I2C_DIV				MMIO16(0xEC18)
+#define	I2C_DIV_DIV			GENMASK(5, 0)							 // One bit takes 4 * (DIV + 1) input clocks
+#define	I2C_DIV_DIV_SHIFT	0
+
+
+// GEA
+// GPRS cipher unit
+/* GPRS Identification Register */
+#define	GEA_ID						MMIO16(0xEC48)
+#define	GEA_ID_REV					GENMASK(7, 0)
+#define	GEA_ID_REV_SHIFT			0
+#define	GEA_ID_NUMBER				GENMASK(15, 8)
+#define	GEA_ID_NUMBER_SHIFT			8
+
+/* GPRS Control Register */
+#define	GEA_CTRL					MMIO16(0xEC50)
+#define	GEA_CTRL_INIT				BIT(0)			 // Initialization Phase Indicator, set to 1 by the MCU, reset to 0 by the GPRS block
+#define	GEA_CTRL_IN_SIZE			BIT(1)			 // 0: transfers 8 bits from I_DATA to O_DATA; 1: transfers 16 bits
+#define	GEA_CTRL_DIRECTION			BIT(2)			 // Selects the encoding/decoding procedure
+#define	GEA_CTRL_DIRECTION_UPLINK	0x0
+#define	GEA_CTRL_DIRECTION_DOWNLINK	0x4
+#define	GEA_CTRL_CRC_CTRL			BIT(3)			 // CRC calculation switched on
+#define	GEA_CTRL_CIPH_CTRL			BIT(4)			 // Ciphering switched on
+#define	GEA_CTRL_VALID_IN			BIT(5)			 // 0: data can be written into I_DATA; 1: the MCU has written I_DATA, the content is processed
+#define	GEA_CTRL_VALID_OUT			BIT(6)			 // O_DATA has a valid content, raises the interrupt GEA3_int, reset after a read of O_DATA
+#define	GEA_CTRL_GEA_MODE			GENMASK(8, 7)	 // GEA Mode Selection
+#define	GEA_CTRL_GEA_MODE_SHIFT		7
+#define	GEA_CTRL_GEA_MODE_GEA1		0x0
+#define	GEA_CTRL_GEA_MODE_GEA2		0x80
+#define	GEA_CTRL_GEA_MODE_GEA3		0x100
+#define	GEA_CTRL_START_KASUMI		BIT(9)			 // Starts Kasumi in stand alone operation, reset by hardware when ciphering is done, only GEA3
+
+/* GPRS Input Data Register */
+#define	GEA_I_DATA					MMIO16(0xEC52)
+
+/* GPRS Output Data Register, a read clears the GEA3_int interrupt */
+#define	GEA_O_DATA					MMIO16(0xEC54)
+
+/* GPRS Checksum Register 0, CRC(31:16) */
+#define	GEA_FCS_REG_0				MMIO16(0xEC56)
+
+/* GPRS Checksum Register 1, CRC(15:0) */
+#define	GEA_FCS_REG_1				MMIO16(0xEC58)
+
+/* GPRS Input Key Register 0, Input Key(31:16); GEA3: INPUT_REG_00, INPUT(23:16), INPUT(31:24) */
+#define	GEA_INPUT_REG_0				MMIO16(0xEC5A)
+
+/* GPRS Input Key Register 1, Input Key(15:0); GEA3: INPUT_REG_01, INPUT(7:0), INPUT(15:8) */
+#define	GEA_INPUT_REG_1				MMIO16(0xEC5C)
+
+/* GPRS Polynom Configuration Register 0, POLYNOM(31:16); GEA3: INPUT_REG_10, INPUT(55:48), INPUT(63:56) */
+#define	GEA_POLYNOM_0				MMIO16(0xEC5E)
+
+/* GPRS Polynom Configuration Register 1, POLYNOM(15:0); GEA3: INPUT_REG_11, INPUT(39:32), INPUT(47:40) */
+#define	GEA_POLYNOM_1				MMIO16(0xEC60)
+
+/* GPRS Cipher Key Register 0, KC(55:48), KC(63:56); GEA3: KC_REG_0_L, KC(23:16), KC(31:24) */
+#define	GEA_KC_REG_0				MMIO16(0xEC62)
+
+/* GPRS Cipher Key Register 1, KC(39:32), KC(47:40); GEA3: KC_REG_0_H, KC(7:0), KC(15:8) */
+#define	GEA_KC_REG_1				MMIO16(0xEC64)
+
+/* GPRS Cipher Key Register 2, KC(23:16), KC(31:24); GEA3: KC_REG_1_L, KC(55:48), KC(63:56) */
+#define	GEA_KC_REG_2				MMIO16(0xEC66)
+
+/* GPRS Cipher Key Register 3, KC(7:0), KC(15:8); GEA3: KC_REG_1_H, KC(39:32), KC(47:40) */
+#define	GEA_KC_REG_3				MMIO16(0xEC68)
+
+
+// LPSA
+// Logic Arranger (LPSA), 64x16-bit RAM with the logical combinations of the input signals IN0..7
+#define	LPSA_RAM_BASE					0xED80
+#define	LPSA_RAM_SIZE					0x80
+#define	LPSA_RAM(n)						MMIO16(LPSA_RAM_BASE + ((n) * 0x2))
+
+/* LPSA Identification Register */
+#define	LPSA_ID							MMIO16(0xED08)
+#define	LPSA_ID_REV						GENMASK(7, 0)
+#define	LPSA_ID_REV_SHIFT				0
+#define	LPSA_ID_NUMBER					GENMASK(15, 8)
+#define	LPSA_ID_NUMBER_SHIFT			8
+
+/* LPSA Control Register */
+#define	LPSA_LPACON						MMIO16(0xED10)
+#define	LPSA_LPACON_RAMCLKEN			BIT(0)								 // Enables Clock for Arranger RAM, 0: last value kept valid at LPAOUT0..3; 1: LPAOUT0..3 are updated with each clock cycle
+#define	LPSA_LPACON_LAOUT0EN			BIT(4)								 // Enables Output LPAOUT0, 0 when disabled
+#define	LPSA_LPACON_LAOUT1EN			BIT(5)								 // Enables Output LPAOUT1, 0 when disabled
+#define	LPSA_LPACON_LAOUT2EN			BIT(6)								 // Enables Output LPAOUT2, 0 when disabled
+#define	LPSA_LPACON_LAOUT3EN			BIT(7)								 // Enables Output LPAOUT3, 0 when disabled
+
+/* LPSA Select Register */
+#define	LPSA_LPASEL						MMIO16(0xED12)
+#define	LPSA_LPASEL_IN0_SEL				GENMASK(1, 0)						 // Port Signal Selector for IN0
+#define	LPSA_LPASEL_IN0_SEL_SHIFT		0
+#define	LPSA_LPASEL_IN0_SEL_GPIO48		0x0
+#define	LPSA_LPASEL_IN0_SEL_TOUT0		0x1
+#define	LPSA_LPASEL_IN0_SEL_CC00IO		0x2
+#define	LPSA_LPASEL_IN0_SEL_DSPOUT0		0x3
+#define	LPSA_LPASEL_IN1_SEL				GENMASK(3, 2)						 // Port Signal Selector for IN1
+#define	LPSA_LPASEL_IN1_SEL_SHIFT		2
+#define	LPSA_LPASEL_IN1_SEL_GPIO47		0x0
+#define	LPSA_LPASEL_IN1_SEL_TOUT1		0x4
+#define	LPSA_LPASEL_IN1_SEL_CC01IO		0x8
+#define	LPSA_LPASEL_IN1_SEL_DSPOUT1		0xC
+#define	LPSA_LPASEL_IN2_SEL				GENMASK(5, 4)						 // Port Signal Selector for IN2
+#define	LPSA_LPASEL_IN2_SEL_SHIFT		4
+#define	LPSA_LPASEL_IN2_SEL_GPIO46		0x0
+#define	LPSA_LPASEL_IN2_SEL_TOUT9		0x10
+#define	LPSA_LPASEL_IN2_SEL_CC22IO		0x20
+#define	LPSA_LPASEL_IN2_SEL_MON1		0x30
+#define	LPSA_LPASEL_IN3_SEL				GENMASK(7, 6)						 // Port Signal Selector for IN3
+#define	LPSA_LPASEL_IN3_SEL_SHIFT		6
+#define	LPSA_LPASEL_IN3_SEL_GPIO44		0x0
+#define	LPSA_LPASEL_IN3_SEL_TOUT10		0x40
+#define	LPSA_LPASEL_IN3_SEL_CC23IO		0x80
+#define	LPSA_LPASEL_IN3_SEL_MON2		0xC0
+#define	LPSA_LPASEL_IN4_SEL				GENMASK(9, 8)						 // Port Signal Selector for IN4
+#define	LPSA_LPASEL_IN4_SEL_SHIFT		8
+#define	LPSA_LPASEL_IN4_SEL_GPIO50		0x0
+#define	LPSA_LPASEL_IN4_SEL_RTCOUT_N	0x300
+#define	LPSA_LPASEL_IN5_SEL				GENMASK(11, 10)						 // Port Signal Selector for IN5
+#define	LPSA_LPASEL_IN5_SEL_SHIFT		10
+#define	LPSA_LPASEL_IN5_SEL_GPIO49		0x0
+#define	LPSA_LPASEL_IN5_SEL_VCXO_EN		0xC00
+#define	LPSA_LPASEL_IN6_SEL				GENMASK(13, 12)						 // Port Signal Selector for IN6
+#define	LPSA_LPASEL_IN6_SEL_SHIFT		12
+#define	LPSA_LPASEL_IN6_SEL_RXON		0x1000
+#define	LPSA_LPASEL_IN6_SEL_RSTOUT_Q	0x3000
+#define	LPSA_LPASEL_IN7_SEL				GENMASK(15, 14)						 // Port Signal Selector for IN7
+#define	LPSA_LPASEL_IN7_SEL_SHIFT		14
+#define	LPSA_LPASEL_IN7_SEL_TXON		0x4000
+
+
+// AFC
+// Automatic frequency correction
+/* AFC Identification Register */
+#define	AFC_ID					MMIO16(0xEF08)
+#define	AFC_ID_REV				GENMASK(7, 0)
+#define	AFC_ID_REV_SHIFT		0
+#define	AFC_ID_NUMBER			GENMASK(15, 8)
+#define	AFC_ID_NUMBER_SHIFT		8
+
+/* AFC Reference Value Register */
+#define	AFC_AFCVAL				MMIO16(0xEF0A)
+#define	AFC_AFCVAL_AFC			GENMASK(14, 0)	 // Number of high pulses, bits 14:4 per 2048 clock cycles in standard 11-bit applications with bits 3:0 = 0
+#define	AFC_AFCVAL_AFC_SHIFT	0
+#define	AFC_AFCVAL_ENAFC		BIT(15)			 // AFC Enable, 0: data transmission disabled, AFC pin is in tristate; 1: data transmission enabled
 
 
 // CGU
