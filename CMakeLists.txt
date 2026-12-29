@@ -14,7 +14,7 @@ if(NOT EXISTS ${CMAKE_SOURCE_DIR}/lib/gen/board_${board_name}.h)
 endif()
 string(TOUPPER ${board_name} board_macro)
 add_compile_definitions(BOARD_${board_macro})
-include_directories(lib)
+include_directories(lib lib/gen/peripheral)
 
 add_subdirectory(lib)
 add_subdirectory(loaders)

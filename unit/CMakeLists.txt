@@ -46,7 +46,8 @@ add_peripheral_test(cpu-protected cpu-protected/test.c cpu-protected/kernels.S)
 add_peripheral_test(cpu-trap-map cpu-trap-map/test.c cpu-trap-map/stubs.S)
 add_peripheral_test(scu scu/test.c scu/commands.S)
 add_peripheral_test(trace trace/test.c trace/trace.c trace/sample.S)
-add_peripheral_test(i2c i2c/test.c)
+add_peripheral_test(i2c i2c/test.c i2c/bus.c)
+add_peripheral_test(pmic-d0950 pmic-d0950/test.c i2c/bus.c)
 
 # Instruction tests with the results of the phone.
 option(ISA_CAPTURE "Print the results of the instruction tests instead of comparing them" OFF)

@@ -78,6 +78,7 @@ A test can ask the host to act on the serial port. The host runs the commands in
 | `# HOST-CMD: SEND 0041ff` | Sends the bytes |
 | `# HOST-CMD: SEND_SEQUENCE 4096` | Sends that many bytes that count from 0 and wrap after 255 |
 | `# HOST-CMD: BREAK 20` | Holds a break for 20 ms |
+| `# HOST-CMD: DTR 1` | Sets DTR, which switches the charger input of the phone with an auto-ignition cable |
 | `# HOST-CMD: WAIT 20` | Waits 20 ms, enough for the test to change the setup of ASC0 after printing |
 | `# HOST-CMD: EXPECT 41` | Fails unless these bytes arrive |
 | `# HOST-CMD: BAUDRATE 9600` | Changes the speed of the port |

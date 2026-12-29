@@ -137,6 +137,11 @@ async function executeHostCommand(port: Port, command: string, argument: string)
 		case "WAIT":
 			await delay(parsePositive(command, argument));
 			break;
+		case "DTR":
+			if (argument !== "0" && argument !== "1")
+				throw new Error("HOST-CMD DTR needs 0 or 1");
+			await port.setSignals({ dtr: argument === "1" });
+			break;
 		case "BREAK":
 			await port.setSignals({ brk: true });
 			await delay(parsePositive(command, argument));

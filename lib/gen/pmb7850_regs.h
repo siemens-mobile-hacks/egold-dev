@@ -8,10 +8,18 @@
 #define	GPIO_P6_13	3693
 #define	GPIO_P7_3	3715
 #define	GPIO_P7_4	3716
+#define	GPIO_P8_2	3746
 
 
 // IRQ numbers
 #define	SCU_FEX0_IRQ		IRQ_ITC(24)
+#define	SCU_FEX1_IRQ		IRQ_ITC(25)
+#define	SCU_FEX2_IRQ		IRQ_ITC(26)
+#define	SCU_FEX3_IRQ		IRQ_ITC(27)
+#define	SCU_FEX4_IRQ		IRQ_ITC(28)
+#define	SCU_FEX5_IRQ		IRQ_ITC(29)
+#define	SCU_FEX6_IRQ		IRQ_ITC(30)
+#define	SCU_FEX7_IRQ		IRQ_ITC(31)
 #define	GPT_T2_IRQ			IRQ_ITC(34)
 #define	GPT_T3_IRQ			IRQ_ITC(35)
 #define	GPT_T4_IRQ			IRQ_ITC(36)
