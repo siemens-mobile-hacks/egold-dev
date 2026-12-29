@@ -6,6 +6,8 @@
 // '@' starts with the start bit and six zero bits.
 #define LOW_BITS 7
 #define TX_MASK BIT(GPIO_P7_4 & 0xF)
+// P6.12-P6.14 have the function 1 after the reset, P6.12 and P6.13 are the pins of the I2C.
+#define P6ALT0_RESET_VALUE 0x7000
 
 static uint32_t measure_tx_low_us(void) {
 	stopwatch_t start = stopwatch_get();
@@ -72,6 +74,9 @@ static void test_p3(void) {
 
 int main(void) {
 	test_start("Ports");
+	test_category("Reset");
+	test_eq_u32("the pins of the I2C start with their module function", P6ALT0_RESET_VALUE, PORT_P6ALT0);
+
 	test_category("Output");
 	uint16_t levels = read_output_levels();
 	test_eq_u32("the data register sets the level of an output", 0x5, levels);
