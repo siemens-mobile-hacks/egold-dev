@@ -220,6 +220,48 @@ _switch_with_scxt:
 .Lbank_lost:
 	rets
 
+// uint16_t load_sp_with_scxt(void): SCXT pushes R2 and loads SP into it; returns how much lower than the old SP the value is.
+	.globl _load_sp_with_scxt
+_load_sp_with_scxt:
+	mov r3, sp
+	scxt r2, CORE_SP
+	pop r5
+	mov r4, r3
+	sub r4, r2
+	rets
+
+// uint16_t load_pushed_word_with_scxt(void): SCXT pushes R2 to the word that it also loads; returns the loaded value.
+	.globl _load_pushed_word_with_scxt
+_load_pushed_word_with_scxt:
+	mov r5, sp
+	mov r4, CORE_STKOV
+	mov r3, #0xf600
+	mov CORE_STKOV, r3
+	mov r1, #OLD_VALUE
+	mov SCRATCH_WORD, r1
+	mov r2, #NEW_VALUE
+	mov r3, #SCRATCH_WORD + 2
+	mov sp, r3
+	nop
+	nop
+	scxt r2, SCRATCH_WORD
+	mov sp, r5
+	nop
+	nop
+	mov CORE_STKOV, r4
+	mov r4, r2
+	rets
+
+// uint16_t push_sp(void): returns how much lower than the old SP the pushed SP is.
+	.globl _push_sp
+_push_sp:
+	mov r3, sp
+	push sp
+	pop r5
+	mov r4, r3
+	sub r4, r5
+	rets
+
 // uint16_t push_marks(uint16_t stack_size, uint16_t sp): pushes 3 marks with another STKSZ and returns the new SP.
 // The physical stack of 128 words ends in R0 and R1 of the bank at FB00, so the kernel keeps a copy of both.
 	.globl _push_marks

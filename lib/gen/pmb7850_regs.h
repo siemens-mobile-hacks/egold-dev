@@ -3,11 +3,13 @@
 #include <egold.h>
 
 // GPIO numbers
+#define	GPIO_P3_10	3626
 #define	GPIO_P4_1	3649
 #define	GPIO_P6_12	3692
 #define	GPIO_P6_13	3693
 #define	GPIO_P7_3	3715
 #define	GPIO_P7_4	3716
+#define	GPIO_P7_10	3722
 #define	GPIO_P8_2	3746
 
 

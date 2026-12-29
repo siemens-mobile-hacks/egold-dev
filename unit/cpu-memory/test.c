@@ -59,6 +59,9 @@ void after_cp_mul_first(void);
 void after_cp_divu(void);
 uint16_t pop_after_sp(void);
 uint16_t switch_with_scxt(void);
+uint16_t load_sp_with_scxt(void);
+uint16_t load_pushed_word_with_scxt(void);
+uint16_t push_sp(void);
 uint16_t push_marks(uint16_t stack_size, uint16_t sp);
 uint16_t read_over_64k(void);
 uint16_t read_second_with_exts(void);
@@ -175,6 +178,9 @@ static void test_pointer_delays(void) {
 	test_eq_u32("SP: the next POP uses the new stack", NEW_VALUE, pop_after_sp());
 	WORD(OTHER_BANK + 2) = NEW_VALUE;
 	test_eq_u32("SCXT switches the bank and POP restores it", NEW_VALUE, switch_with_scxt());
+	test_eq_u32("SCXT loads SP as it is after the push", 2, load_sp_with_scxt());
+	test_eq_u32("SCXT loads a word as it is before the push", OLD_VALUE, load_pushed_word_with_scxt());
+	test_eq_u32("PUSH SP stores the SP before the push", 0, push_sp());
 }
 
 static void test_stack_size(void) {
