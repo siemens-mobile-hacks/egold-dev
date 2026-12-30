@@ -14,6 +14,13 @@
 
 
 // IRQ numbers
+#define	CAPCOM1_CC0_IRQ		IRQ_ITC(16)
+#define	CAPCOM1_CC1_IRQ		IRQ_ITC(17)
+#define	CAPCOM1_CC2_IRQ		IRQ_ITC(18)
+#define	CAPCOM1_CC3_IRQ		IRQ_ITC(19)
+#define	CAPCOM1_CC4_IRQ		IRQ_ITC(20)
+#define	CAPCOM1_CC5_IRQ		IRQ_ITC(21)
+#define	CAPCOM1_CC6_IRQ		IRQ_ITC(22)
 #define	INTR_EXT_DSP0_IRQ	IRQ_ITC(23)
 #define	SCU_FEX0_IRQ		IRQ_ITC(24)
 #define	SCU_FEX1_IRQ		IRQ_ITC(25)
@@ -23,6 +30,8 @@
 #define	SCU_FEX5_IRQ		IRQ_ITC(29)
 #define	SCU_FEX6_IRQ		IRQ_ITC(30)
 #define	SCU_FEX7_IRQ		IRQ_ITC(31)
+#define	CAPCOM1_T0_IRQ		IRQ_ITC(32)
+#define	CAPCOM1_T1_IRQ		IRQ_ITC(33)
 #define	GPT_T2_IRQ			IRQ_ITC(34)
 #define	GPT_T3_IRQ			IRQ_ITC(35)
 #define	GPT_T4_IRQ			IRQ_ITC(36)
@@ -34,10 +43,19 @@
 #define	ASC0_TX_IRQ			IRQ_ITC(42)
 #define	ASC0_RX_IRQ			IRQ_ITC(43)
 #define	ASC0_ERR_IRQ		IRQ_ITC(44)
+#define	CAPCOM2_CC0_IRQ		IRQ_ITC(48)
+#define	CAPCOM2_CC1_IRQ		IRQ_ITC(49)
+#define	CAPCOM2_CC2_IRQ		IRQ_ITC(50)
+#define	CAPCOM2_CC3_IRQ		IRQ_ITC(51)
+#define	CAPCOM2_CC4_IRQ		IRQ_ITC(52)
+#define	CAPCOM2_CC5_IRQ		IRQ_ITC(53)
+#define	CAPCOM2_CC6_IRQ		IRQ_ITC(54)
 #define	ASC1_TX_IRQ			IRQ_ITC(56)
 #define	ASC1_RX_IRQ			IRQ_ITC(57)
 #define	ASC1_ERR_IRQ		IRQ_ITC(58)
 #define	ASC1_TBUF_IRQ		IRQ_ITC(59)
+#define	CAPCOM2_T0_IRQ		IRQ_ITC(61)
+#define	CAPCOM2_T1_IRQ		IRQ_ITC(62)
 #define	SIM_OK_IRQ			IRQ_ITC(68)
 #define	SIM_ERR_IRQ			IRQ_ITC(69)
 #define	ASC0_TBUF_IRQ		IRQ_ITC(71)
@@ -253,35 +271,233 @@
 
 // CAPCOM1
 // CAPture/COMpare (see drivers/clocksource/xgold_capcom_timer.c)
+/* Single event mode */
+#define	CAPCOM1_SEM								MMIO16(0xFE2C)
+#define	CAPCOM1_SEM_SEM0						BIT(0)							 // Single event mode of the channel 0
+#define	CAPCOM1_SEM_SEM1						BIT(1)							 // Single event mode of the channel 1
+#define	CAPCOM1_SEM_SEM2						BIT(2)							 // Single event mode of the channel 2
+#define	CAPCOM1_SEM_SEM3						BIT(3)							 // Single event mode of the channel 3
+#define	CAPCOM1_SEM_SEM4						BIT(4)							 // Single event mode of the channel 4
+#define	CAPCOM1_SEM_SEM5						BIT(5)							 // Single event mode of the channel 5
+#define	CAPCOM1_SEM_SEM6						BIT(6)							 // Single event mode of the channel 6
+#define	CAPCOM1_SEM_SEM7						BIT(7)							 // Single event mode of the channel 7
+
+/* Single event enable */
+#define	CAPCOM1_SEE								MMIO16(0xFE2E)
+#define	CAPCOM1_SEE_SEE0						BIT(0)							 // Single event enable of the channel 0
+#define	CAPCOM1_SEE_SEE1						BIT(1)							 // Single event enable of the channel 1
+#define	CAPCOM1_SEE_SEE2						BIT(2)							 // Single event enable of the channel 2
+#define	CAPCOM1_SEE_SEE3						BIT(3)							 // Single event enable of the channel 3
+#define	CAPCOM1_SEE_SEE4						BIT(4)							 // Single event enable of the channel 4
+#define	CAPCOM1_SEE_SEE5						BIT(5)							 // Single event enable of the channel 5
+#define	CAPCOM1_SEE_SEE6						BIT(6)							 // Single event enable of the channel 6
+#define	CAPCOM1_SEE_SEE7						BIT(7)							 // Single event enable of the channel 7
+
+/* Timer T0 */
+#define	CAPCOM1_T0								MMIO16(0xFE50)
+#define	CAPCOM1_T0_T0							GENMASK(15, 0)
+#define	CAPCOM1_T0_T0_SHIFT						0
+
+/* Timer T1 */
+#define	CAPCOM1_T1								MMIO16(0xFE52)
+#define	CAPCOM1_T1_T1							GENMASK(15, 0)
+#define	CAPCOM1_T1_T1_SHIFT						0
+
+/* Timer T0 reload */
+#define	CAPCOM1_T0REL							MMIO16(0xFE54)
+#define	CAPCOM1_T0REL_T0REL						GENMASK(15, 0)
+#define	CAPCOM1_T0REL_T0REL_SHIFT				0
+
+/* Timer T1 reload */
+#define	CAPCOM1_T1REL							MMIO16(0xFE56)
+#define	CAPCOM1_T1REL_T1REL						GENMASK(15, 0)
+#define	CAPCOM1_T1REL_T1REL_SHIFT				0
+
 /* Capture/compare values of the channels 0-7 */
+#define	CAPCOM1_CC(n)							MMIO16(0xFE80 + ((n) * 0x2))
+#define	CAPCOM1_CC0								MMIO16(0xFE80)
+#define	CAPCOM1_CC1								MMIO16(0xFE82)
+#define	CAPCOM1_CC2								MMIO16(0xFE84)
+#define	CAPCOM1_CC3								MMIO16(0xFE86)
+#define	CAPCOM1_CC4								MMIO16(0xFE88)
+#define	CAPCOM1_CC5								MMIO16(0xFE8A)
+#define	CAPCOM1_CC6								MMIO16(0xFE8C)
 #define	CAPCOM1_CC7								MMIO16(0xFE8E)
 
 /* Timer control */
 #define	CAPCOM1_T01CON							MMIO16(0xFF50)
-#define	CAPCOM1_T01CON_T0I						GENMASK(2, 0)	 // Timer T0 input selection: the prescaler in timer mode, the edge in counter mode
+#define	CAPCOM1_T01CON_T0I						GENMASK(2, 0)					 // Timer T0 input selection: the prescaler in timer mode, the edge in counter mode
 #define	CAPCOM1_T01CON_T0I_SHIFT				0
 #define	CAPCOM1_T01CON_T0I_OVERFLOW_UNDERFLOW	0x0
 #define	CAPCOM1_T01CON_T0I_RISING_EDGE			0x1
 #define	CAPCOM1_T01CON_T0I_FALLING_EDGE			0x2
 #define	CAPCOM1_T01CON_T0I_BOTH_EDGES			0x3
-#define	CAPCOM1_T01CON_T0M						BIT(3)			 // Timer T0 mode
+#define	CAPCOM1_T01CON_T0M						BIT(3)							 // Timer T0 mode
 #define	CAPCOM1_T01CON_T0M_TIMER				0x0
 #define	CAPCOM1_T01CON_T0M_COUNTER				0x8
-#define	CAPCOM1_T01CON_T0R						BIT(6)			 // Timer T0 run
+#define	CAPCOM1_T01CON_T0R						BIT(6)							 // Timer T0 run
 #define	CAPCOM1_T01CON_T0R_DISABLED				0x0
 #define	CAPCOM1_T01CON_T0R_ENABLED				0x40
-#define	CAPCOM1_T01CON_T1I						GENMASK(10, 8)	 // Timer T1 input selection: the prescaler in timer mode, the edge in counter mode
+#define	CAPCOM1_T01CON_T1I						GENMASK(10, 8)					 // Timer T1 input selection: the prescaler in timer mode, the edge in counter mode
 #define	CAPCOM1_T01CON_T1I_SHIFT				8
 #define	CAPCOM1_T01CON_T1I_OVERFLOW_UNDERFLOW	0x0
 #define	CAPCOM1_T01CON_T1I_RISING_EDGE			0x100
 #define	CAPCOM1_T01CON_T1I_FALLING_EDGE			0x200
 #define	CAPCOM1_T01CON_T1I_BOTH_EDGES			0x300
-#define	CAPCOM1_T01CON_T1M						BIT(11)			 // Timer T1 mode
+#define	CAPCOM1_T01CON_T1M						BIT(11)							 // Timer T1 mode
 #define	CAPCOM1_T01CON_T1M_TIMER				0x0
 #define	CAPCOM1_T01CON_T1M_COUNTER				0x800
-#define	CAPCOM1_T01CON_T1R						BIT(14)			 // Timer T1 run
+#define	CAPCOM1_T01CON_T1R						BIT(14)							 // Timer T1 run
 #define	CAPCOM1_T01CON_T1R_DISABLED				0x0
 #define	CAPCOM1_T01CON_T1R_ENABLED				0x4000
+
+/* Mode control of the channels 0-3 */
+#define	CAPCOM1_CCM0							MMIO16(0xFF52)
+#define	CAPCOM1_CCM0_MOD0						GENMASK(2, 0)					 // Mode of the channel 0
+#define	CAPCOM1_CCM0_MOD0_SHIFT					0
+#define	CAPCOM1_CCM0_MOD0_DISABLE				0x0
+#define	CAPCOM1_CCM0_MOD0_RISING_EDGE			0x1
+#define	CAPCOM1_CCM0_MOD0_FALLING_EDGE			0x2
+#define	CAPCOM1_CCM0_MOD0_BOTH_EDGES			0x3
+#define	CAPCOM1_CCM0_MOD0_MODE0					0x4
+#define	CAPCOM1_CCM0_MOD0_MODE1					0x5
+#define	CAPCOM1_CCM0_MOD0_MODE2					0x6
+#define	CAPCOM1_CCM0_MOD0_MODE3					0x7
+#define	CAPCOM1_CCM0_ACC0						BIT(3)							 // Timer of the channel 0
+#define	CAPCOM1_CCM0_ACC0_T0					0x0
+#define	CAPCOM1_CCM0_ACC0_T1					0x8
+#define	CAPCOM1_CCM0_MOD1						GENMASK(6, 4)					 // Mode of the channel 1
+#define	CAPCOM1_CCM0_MOD1_SHIFT					4
+#define	CAPCOM1_CCM0_MOD1_DISABLE				0x0
+#define	CAPCOM1_CCM0_MOD1_RISING_EDGE			0x10
+#define	CAPCOM1_CCM0_MOD1_FALLING_EDGE			0x20
+#define	CAPCOM1_CCM0_MOD1_BOTH_EDGES			0x30
+#define	CAPCOM1_CCM0_MOD1_MODE0					0x40
+#define	CAPCOM1_CCM0_MOD1_MODE1					0x50
+#define	CAPCOM1_CCM0_MOD1_MODE2					0x60
+#define	CAPCOM1_CCM0_MOD1_MODE3					0x70
+#define	CAPCOM1_CCM0_ACC1						BIT(7)							 // Timer of the channel 1
+#define	CAPCOM1_CCM0_ACC1_T0					0x0
+#define	CAPCOM1_CCM0_ACC1_T1					0x80
+#define	CAPCOM1_CCM0_MOD2						GENMASK(10, 8)					 // Mode of the channel 2
+#define	CAPCOM1_CCM0_MOD2_SHIFT					8
+#define	CAPCOM1_CCM0_MOD2_DISABLE				0x0
+#define	CAPCOM1_CCM0_MOD2_RISING_EDGE			0x100
+#define	CAPCOM1_CCM0_MOD2_FALLING_EDGE			0x200
+#define	CAPCOM1_CCM0_MOD2_BOTH_EDGES			0x300
+#define	CAPCOM1_CCM0_MOD2_MODE0					0x400
+#define	CAPCOM1_CCM0_MOD2_MODE1					0x500
+#define	CAPCOM1_CCM0_MOD2_MODE2					0x600
+#define	CAPCOM1_CCM0_MOD2_MODE3					0x700
+#define	CAPCOM1_CCM0_ACC2						BIT(11)							 // Timer of the channel 2
+#define	CAPCOM1_CCM0_ACC2_T0					0x0
+#define	CAPCOM1_CCM0_ACC2_T1					0x800
+#define	CAPCOM1_CCM0_MOD3						GENMASK(14, 12)					 // Mode of the channel 3
+#define	CAPCOM1_CCM0_MOD3_SHIFT					12
+#define	CAPCOM1_CCM0_MOD3_DISABLE				0x0
+#define	CAPCOM1_CCM0_MOD3_RISING_EDGE			0x1000
+#define	CAPCOM1_CCM0_MOD3_FALLING_EDGE			0x2000
+#define	CAPCOM1_CCM0_MOD3_BOTH_EDGES			0x3000
+#define	CAPCOM1_CCM0_MOD3_MODE0					0x4000
+#define	CAPCOM1_CCM0_MOD3_MODE1					0x5000
+#define	CAPCOM1_CCM0_MOD3_MODE2					0x6000
+#define	CAPCOM1_CCM0_MOD3_MODE3					0x7000
+#define	CAPCOM1_CCM0_ACC3						BIT(15)							 // Timer of the channel 3
+#define	CAPCOM1_CCM0_ACC3_T0					0x0
+#define	CAPCOM1_CCM0_ACC3_T1					0x8000
+
+/* Mode control of the channels 4-7 */
+#define	CAPCOM1_CCM1							MMIO16(0xFF54)
+#define	CAPCOM1_CCM1_MOD4						GENMASK(2, 0)					 // Mode of the channel 4
+#define	CAPCOM1_CCM1_MOD4_SHIFT					0
+#define	CAPCOM1_CCM1_MOD4_DISABLE				0x0
+#define	CAPCOM1_CCM1_MOD4_RISING_EDGE			0x1
+#define	CAPCOM1_CCM1_MOD4_FALLING_EDGE			0x2
+#define	CAPCOM1_CCM1_MOD4_BOTH_EDGES			0x3
+#define	CAPCOM1_CCM1_MOD4_MODE0					0x4
+#define	CAPCOM1_CCM1_MOD4_MODE1					0x5
+#define	CAPCOM1_CCM1_MOD4_MODE2					0x6
+#define	CAPCOM1_CCM1_MOD4_MODE3					0x7
+#define	CAPCOM1_CCM1_ACC4						BIT(3)							 // Timer of the channel 4
+#define	CAPCOM1_CCM1_ACC4_T0					0x0
+#define	CAPCOM1_CCM1_ACC4_T1					0x8
+#define	CAPCOM1_CCM1_MOD5						GENMASK(6, 4)					 // Mode of the channel 5
+#define	CAPCOM1_CCM1_MOD5_SHIFT					4
+#define	CAPCOM1_CCM1_MOD5_DISABLE				0x0
+#define	CAPCOM1_CCM1_MOD5_RISING_EDGE			0x10
+#define	CAPCOM1_CCM1_MOD5_FALLING_EDGE			0x20
+#define	CAPCOM1_CCM1_MOD5_BOTH_EDGES			0x30
+#define	CAPCOM1_CCM1_MOD5_MODE0					0x40
+#define	CAPCOM1_CCM1_MOD5_MODE1					0x50
+#define	CAPCOM1_CCM1_MOD5_MODE2					0x60
+#define	CAPCOM1_CCM1_MOD5_MODE3					0x70
+#define	CAPCOM1_CCM1_ACC5						BIT(7)							 // Timer of the channel 5
+#define	CAPCOM1_CCM1_ACC5_T0					0x0
+#define	CAPCOM1_CCM1_ACC5_T1					0x80
+#define	CAPCOM1_CCM1_MOD6						GENMASK(10, 8)					 // Mode of the channel 6
+#define	CAPCOM1_CCM1_MOD6_SHIFT					8
+#define	CAPCOM1_CCM1_MOD6_DISABLE				0x0
+#define	CAPCOM1_CCM1_MOD6_RISING_EDGE			0x100
+#define	CAPCOM1_CCM1_MOD6_FALLING_EDGE			0x200
+#define	CAPCOM1_CCM1_MOD6_BOTH_EDGES			0x300
+#define	CAPCOM1_CCM1_MOD6_MODE0					0x400
+#define	CAPCOM1_CCM1_MOD6_MODE1					0x500
+#define	CAPCOM1_CCM1_MOD6_MODE2					0x600
+#define	CAPCOM1_CCM1_MOD6_MODE3					0x700
+#define	CAPCOM1_CCM1_ACC6						BIT(11)							 // Timer of the channel 6
+#define	CAPCOM1_CCM1_ACC6_T0					0x0
+#define	CAPCOM1_CCM1_ACC6_T1					0x800
+#define	CAPCOM1_CCM1_MOD7						GENMASK(14, 12)					 // Mode of the channel 7
+#define	CAPCOM1_CCM1_MOD7_SHIFT					12
+#define	CAPCOM1_CCM1_MOD7_DISABLE				0x0
+#define	CAPCOM1_CCM1_MOD7_RISING_EDGE			0x1000
+#define	CAPCOM1_CCM1_MOD7_FALLING_EDGE			0x2000
+#define	CAPCOM1_CCM1_MOD7_BOTH_EDGES			0x3000
+#define	CAPCOM1_CCM1_MOD7_MODE0					0x4000
+#define	CAPCOM1_CCM1_MOD7_MODE1					0x5000
+#define	CAPCOM1_CCM1_MOD7_MODE2					0x6000
+#define	CAPCOM1_CCM1_MOD7_MODE3					0x7000
+#define	CAPCOM1_CCM1_ACC7						BIT(15)							 // Timer of the channel 7
+#define	CAPCOM1_CCM1_ACC7_T0					0x0
+#define	CAPCOM1_CCM1_ACC7_T1					0x8000
+
+/* Double-register compare mode */
+#define	CAPCOM1_DRM								MMIO16(0xFF5A)
+#define	CAPCOM1_DRM_DR0M						GENMASK(1, 0)					 // Double-register mode of the channels 0 and 4
+#define	CAPCOM1_DRM_DR0M_SHIFT					0
+#define	CAPCOM1_DRM_DR0M_CON					0x0
+#define	CAPCOM1_DRM_DR0M_DIS					0x1
+#define	CAPCOM1_DRM_DR0M_EN						0x2
+#define	CAPCOM1_DRM_DR0M_RES					0x3
+#define	CAPCOM1_DRM_DR1M						GENMASK(3, 2)					 // Double-register mode of the channels 1 and 5
+#define	CAPCOM1_DRM_DR1M_SHIFT					2
+#define	CAPCOM1_DRM_DR1M_CON					0x0
+#define	CAPCOM1_DRM_DR1M_DIS					0x4
+#define	CAPCOM1_DRM_DR1M_EN						0x8
+#define	CAPCOM1_DRM_DR1M_RES					0xC
+#define	CAPCOM1_DRM_DR2M						GENMASK(5, 4)					 // Double-register mode of the channels 2 and 6
+#define	CAPCOM1_DRM_DR2M_SHIFT					4
+#define	CAPCOM1_DRM_DR2M_CON					0x0
+#define	CAPCOM1_DRM_DR2M_DIS					0x10
+#define	CAPCOM1_DRM_DR2M_EN						0x20
+#define	CAPCOM1_DRM_DR2M_RES					0x30
+#define	CAPCOM1_DRM_DR3M						GENMASK(7, 6)					 // Double-register mode of the channels 3 and 7
+#define	CAPCOM1_DRM_DR3M_SHIFT					6
+#define	CAPCOM1_DRM_DR3M_CON					0x0
+#define	CAPCOM1_DRM_DR3M_DIS					0x40
+#define	CAPCOM1_DRM_DR3M_EN						0x80
+#define	CAPCOM1_DRM_DR3M_RES					0xC0
+
+/* Compare output */
+#define	CAPCOM1_OUT								MMIO16(0xFF5C)
+#define	CAPCOM1_OUT_O0							BIT(0)							 // Output of the channel 0
+#define	CAPCOM1_OUT_O1							BIT(1)							 // Output of the channel 1
+#define	CAPCOM1_OUT_O2							BIT(2)							 // Output of the channel 2
+#define	CAPCOM1_OUT_O3							BIT(3)							 // Output of the channel 3
+#define	CAPCOM1_OUT_O4							BIT(4)							 // Output of the channel 4
+#define	CAPCOM1_OUT_O5							BIT(5)							 // Output of the channel 5
+#define	CAPCOM1_OUT_O6							BIT(6)							 // Output of the channel 6
+#define	CAPCOM1_OUT_O7							BIT(7)							 // Output of the channel 7
 
 /* Module identification */
 #define	CAPCOM1_ID								MMIO16(0xFFEC)
@@ -293,32 +509,233 @@
 
 // CAPCOM2
 // CAPture/COMpare (see drivers/clocksource/xgold_capcom_timer.c)
+/* Timer T0 */
+#define	CAPCOM2_T0								MMIO16(0xF050)
+#define	CAPCOM2_T0_T0							GENMASK(15, 0)
+#define	CAPCOM2_T0_T0_SHIFT						0
+
+/* Timer T1 */
+#define	CAPCOM2_T1								MMIO16(0xF052)
+#define	CAPCOM2_T1_T1							GENMASK(15, 0)
+#define	CAPCOM2_T1_T1_SHIFT						0
+
+/* Timer T0 reload */
+#define	CAPCOM2_T0REL							MMIO16(0xF054)
+#define	CAPCOM2_T0REL_T0REL						GENMASK(15, 0)
+#define	CAPCOM2_T0REL_T0REL_SHIFT				0
+
+/* Timer T1 reload */
+#define	CAPCOM2_T1REL							MMIO16(0xF056)
+#define	CAPCOM2_T1REL_T1REL						GENMASK(15, 0)
+#define	CAPCOM2_T1REL_T1REL_SHIFT				0
+
+/* Single event mode */
+#define	CAPCOM2_SEM								MMIO16(0xFE28)
+#define	CAPCOM2_SEM_SEM0						BIT(0)							 // Single event mode of the channel 0
+#define	CAPCOM2_SEM_SEM1						BIT(1)							 // Single event mode of the channel 1
+#define	CAPCOM2_SEM_SEM2						BIT(2)							 // Single event mode of the channel 2
+#define	CAPCOM2_SEM_SEM3						BIT(3)							 // Single event mode of the channel 3
+#define	CAPCOM2_SEM_SEM4						BIT(4)							 // Single event mode of the channel 4
+#define	CAPCOM2_SEM_SEM5						BIT(5)							 // Single event mode of the channel 5
+#define	CAPCOM2_SEM_SEM6						BIT(6)							 // Single event mode of the channel 6
+#define	CAPCOM2_SEM_SEM7						BIT(7)							 // Single event mode of the channel 7
+
+/* Single event enable */
+#define	CAPCOM2_SEE								MMIO16(0xFE2A)
+#define	CAPCOM2_SEE_SEE0						BIT(0)							 // Single event enable of the channel 0
+#define	CAPCOM2_SEE_SEE1						BIT(1)							 // Single event enable of the channel 1
+#define	CAPCOM2_SEE_SEE2						BIT(2)							 // Single event enable of the channel 2
+#define	CAPCOM2_SEE_SEE3						BIT(3)							 // Single event enable of the channel 3
+#define	CAPCOM2_SEE_SEE4						BIT(4)							 // Single event enable of the channel 4
+#define	CAPCOM2_SEE_SEE5						BIT(5)							 // Single event enable of the channel 5
+#define	CAPCOM2_SEE_SEE6						BIT(6)							 // Single event enable of the channel 6
+#define	CAPCOM2_SEE_SEE7						BIT(7)							 // Single event enable of the channel 7
+
+/* Capture/compare values of the channels 0-7 */
+#define	CAPCOM2_CC(n)							MMIO16(0xFE60 + ((n) * 0x2))
+#define	CAPCOM2_CC0								MMIO16(0xFE60)
+#define	CAPCOM2_CC1								MMIO16(0xFE62)
+#define	CAPCOM2_CC2								MMIO16(0xFE64)
+#define	CAPCOM2_CC3								MMIO16(0xFE66)
+#define	CAPCOM2_CC4								MMIO16(0xFE68)
+#define	CAPCOM2_CC5								MMIO16(0xFE6A)
+#define	CAPCOM2_CC6								MMIO16(0xFE6C)
+#define	CAPCOM2_CC7								MMIO16(0xFE6E)
+
 /* Timer control */
 #define	CAPCOM2_T01CON							MMIO16(0xFF20)
-#define	CAPCOM2_T01CON_T0I						GENMASK(2, 0)	 // Timer T0 input selection: the prescaler in timer mode, the edge in counter mode
+#define	CAPCOM2_T01CON_T0I						GENMASK(2, 0)					 // Timer T0 input selection: the prescaler in timer mode, the edge in counter mode
 #define	CAPCOM2_T01CON_T0I_SHIFT				0
 #define	CAPCOM2_T01CON_T0I_OVERFLOW_UNDERFLOW	0x0
 #define	CAPCOM2_T01CON_T0I_RISING_EDGE			0x1
 #define	CAPCOM2_T01CON_T0I_FALLING_EDGE			0x2
 #define	CAPCOM2_T01CON_T0I_BOTH_EDGES			0x3
-#define	CAPCOM2_T01CON_T0M						BIT(3)			 // Timer T0 mode
+#define	CAPCOM2_T01CON_T0M						BIT(3)							 // Timer T0 mode
 #define	CAPCOM2_T01CON_T0M_TIMER				0x0
 #define	CAPCOM2_T01CON_T0M_COUNTER				0x8
-#define	CAPCOM2_T01CON_T0R						BIT(6)			 // Timer T0 run
+#define	CAPCOM2_T01CON_T0R						BIT(6)							 // Timer T0 run
 #define	CAPCOM2_T01CON_T0R_DISABLED				0x0
 #define	CAPCOM2_T01CON_T0R_ENABLED				0x40
-#define	CAPCOM2_T01CON_T1I						GENMASK(10, 8)	 // Timer T1 input selection: the prescaler in timer mode, the edge in counter mode
+#define	CAPCOM2_T01CON_T1I						GENMASK(10, 8)					 // Timer T1 input selection: the prescaler in timer mode, the edge in counter mode
 #define	CAPCOM2_T01CON_T1I_SHIFT				8
 #define	CAPCOM2_T01CON_T1I_OVERFLOW_UNDERFLOW	0x0
 #define	CAPCOM2_T01CON_T1I_RISING_EDGE			0x100
 #define	CAPCOM2_T01CON_T1I_FALLING_EDGE			0x200
 #define	CAPCOM2_T01CON_T1I_BOTH_EDGES			0x300
-#define	CAPCOM2_T01CON_T1M						BIT(11)			 // Timer T1 mode
+#define	CAPCOM2_T01CON_T1M						BIT(11)							 // Timer T1 mode
 #define	CAPCOM2_T01CON_T1M_TIMER				0x0
 #define	CAPCOM2_T01CON_T1M_COUNTER				0x800
-#define	CAPCOM2_T01CON_T1R						BIT(14)			 // Timer T1 run
+#define	CAPCOM2_T01CON_T1R						BIT(14)							 // Timer T1 run
 #define	CAPCOM2_T01CON_T1R_DISABLED				0x0
 #define	CAPCOM2_T01CON_T1R_ENABLED				0x4000
+
+/* Mode control of the channels 0-3 */
+#define	CAPCOM2_CCM0							MMIO16(0xFF22)
+#define	CAPCOM2_CCM0_MOD0						GENMASK(2, 0)					 // Mode of the channel 0
+#define	CAPCOM2_CCM0_MOD0_SHIFT					0
+#define	CAPCOM2_CCM0_MOD0_DISABLE				0x0
+#define	CAPCOM2_CCM0_MOD0_RISING_EDGE			0x1
+#define	CAPCOM2_CCM0_MOD0_FALLING_EDGE			0x2
+#define	CAPCOM2_CCM0_MOD0_BOTH_EDGES			0x3
+#define	CAPCOM2_CCM0_MOD0_MODE0					0x4
+#define	CAPCOM2_CCM0_MOD0_MODE1					0x5
+#define	CAPCOM2_CCM0_MOD0_MODE2					0x6
+#define	CAPCOM2_CCM0_MOD0_MODE3					0x7
+#define	CAPCOM2_CCM0_ACC0						BIT(3)							 // Timer of the channel 0
+#define	CAPCOM2_CCM0_ACC0_T0					0x0
+#define	CAPCOM2_CCM0_ACC0_T1					0x8
+#define	CAPCOM2_CCM0_MOD1						GENMASK(6, 4)					 // Mode of the channel 1
+#define	CAPCOM2_CCM0_MOD1_SHIFT					4
+#define	CAPCOM2_CCM0_MOD1_DISABLE				0x0
+#define	CAPCOM2_CCM0_MOD1_RISING_EDGE			0x10
+#define	CAPCOM2_CCM0_MOD1_FALLING_EDGE			0x20
+#define	CAPCOM2_CCM0_MOD1_BOTH_EDGES			0x30
+#define	CAPCOM2_CCM0_MOD1_MODE0					0x40
+#define	CAPCOM2_CCM0_MOD1_MODE1					0x50
+#define	CAPCOM2_CCM0_MOD1_MODE2					0x60
+#define	CAPCOM2_CCM0_MOD1_MODE3					0x70
+#define	CAPCOM2_CCM0_ACC1						BIT(7)							 // Timer of the channel 1
+#define	CAPCOM2_CCM0_ACC1_T0					0x0
+#define	CAPCOM2_CCM0_ACC1_T1					0x80
+#define	CAPCOM2_CCM0_MOD2						GENMASK(10, 8)					 // Mode of the channel 2
+#define	CAPCOM2_CCM0_MOD2_SHIFT					8
+#define	CAPCOM2_CCM0_MOD2_DISABLE				0x0
+#define	CAPCOM2_CCM0_MOD2_RISING_EDGE			0x100
+#define	CAPCOM2_CCM0_MOD2_FALLING_EDGE			0x200
+#define	CAPCOM2_CCM0_MOD2_BOTH_EDGES			0x300
+#define	CAPCOM2_CCM0_MOD2_MODE0					0x400
+#define	CAPCOM2_CCM0_MOD2_MODE1					0x500
+#define	CAPCOM2_CCM0_MOD2_MODE2					0x600
+#define	CAPCOM2_CCM0_MOD2_MODE3					0x700
+#define	CAPCOM2_CCM0_ACC2						BIT(11)							 // Timer of the channel 2
+#define	CAPCOM2_CCM0_ACC2_T0					0x0
+#define	CAPCOM2_CCM0_ACC2_T1					0x800
+#define	CAPCOM2_CCM0_MOD3						GENMASK(14, 12)					 // Mode of the channel 3
+#define	CAPCOM2_CCM0_MOD3_SHIFT					12
+#define	CAPCOM2_CCM0_MOD3_DISABLE				0x0
+#define	CAPCOM2_CCM0_MOD3_RISING_EDGE			0x1000
+#define	CAPCOM2_CCM0_MOD3_FALLING_EDGE			0x2000
+#define	CAPCOM2_CCM0_MOD3_BOTH_EDGES			0x3000
+#define	CAPCOM2_CCM0_MOD3_MODE0					0x4000
+#define	CAPCOM2_CCM0_MOD3_MODE1					0x5000
+#define	CAPCOM2_CCM0_MOD3_MODE2					0x6000
+#define	CAPCOM2_CCM0_MOD3_MODE3					0x7000
+#define	CAPCOM2_CCM0_ACC3						BIT(15)							 // Timer of the channel 3
+#define	CAPCOM2_CCM0_ACC3_T0					0x0
+#define	CAPCOM2_CCM0_ACC3_T1					0x8000
+
+/* Mode control of the channels 4-7 */
+#define	CAPCOM2_CCM1							MMIO16(0xFF24)
+#define	CAPCOM2_CCM1_MOD4						GENMASK(2, 0)					 // Mode of the channel 4
+#define	CAPCOM2_CCM1_MOD4_SHIFT					0
+#define	CAPCOM2_CCM1_MOD4_DISABLE				0x0
+#define	CAPCOM2_CCM1_MOD4_RISING_EDGE			0x1
+#define	CAPCOM2_CCM1_MOD4_FALLING_EDGE			0x2
+#define	CAPCOM2_CCM1_MOD4_BOTH_EDGES			0x3
+#define	CAPCOM2_CCM1_MOD4_MODE0					0x4
+#define	CAPCOM2_CCM1_MOD4_MODE1					0x5
+#define	CAPCOM2_CCM1_MOD4_MODE2					0x6
+#define	CAPCOM2_CCM1_MOD4_MODE3					0x7
+#define	CAPCOM2_CCM1_ACC4						BIT(3)							 // Timer of the channel 4
+#define	CAPCOM2_CCM1_ACC4_T0					0x0
+#define	CAPCOM2_CCM1_ACC4_T1					0x8
+#define	CAPCOM2_CCM1_MOD5						GENMASK(6, 4)					 // Mode of the channel 5
+#define	CAPCOM2_CCM1_MOD5_SHIFT					4
+#define	CAPCOM2_CCM1_MOD5_DISABLE				0x0
+#define	CAPCOM2_CCM1_MOD5_RISING_EDGE			0x10
+#define	CAPCOM2_CCM1_MOD5_FALLING_EDGE			0x20
+#define	CAPCOM2_CCM1_MOD5_BOTH_EDGES			0x30
+#define	CAPCOM2_CCM1_MOD5_MODE0					0x40
+#define	CAPCOM2_CCM1_MOD5_MODE1					0x50
+#define	CAPCOM2_CCM1_MOD5_MODE2					0x60
+#define	CAPCOM2_CCM1_MOD5_MODE3					0x70
+#define	CAPCOM2_CCM1_ACC5						BIT(7)							 // Timer of the channel 5
+#define	CAPCOM2_CCM1_ACC5_T0					0x0
+#define	CAPCOM2_CCM1_ACC5_T1					0x80
+#define	CAPCOM2_CCM1_MOD6						GENMASK(10, 8)					 // Mode of the channel 6
+#define	CAPCOM2_CCM1_MOD6_SHIFT					8
+#define	CAPCOM2_CCM1_MOD6_DISABLE				0x0
+#define	CAPCOM2_CCM1_MOD6_RISING_EDGE			0x100
+#define	CAPCOM2_CCM1_MOD6_FALLING_EDGE			0x200
+#define	CAPCOM2_CCM1_MOD6_BOTH_EDGES			0x300
+#define	CAPCOM2_CCM1_MOD6_MODE0					0x400
+#define	CAPCOM2_CCM1_MOD6_MODE1					0x500
+#define	CAPCOM2_CCM1_MOD6_MODE2					0x600
+#define	CAPCOM2_CCM1_MOD6_MODE3					0x700
+#define	CAPCOM2_CCM1_ACC6						BIT(11)							 // Timer of the channel 6
+#define	CAPCOM2_CCM1_ACC6_T0					0x0
+#define	CAPCOM2_CCM1_ACC6_T1					0x800
+#define	CAPCOM2_CCM1_MOD7						GENMASK(14, 12)					 // Mode of the channel 7
+#define	CAPCOM2_CCM1_MOD7_SHIFT					12
+#define	CAPCOM2_CCM1_MOD7_DISABLE				0x0
+#define	CAPCOM2_CCM1_MOD7_RISING_EDGE			0x1000
+#define	CAPCOM2_CCM1_MOD7_FALLING_EDGE			0x2000
+#define	CAPCOM2_CCM1_MOD7_BOTH_EDGES			0x3000
+#define	CAPCOM2_CCM1_MOD7_MODE0					0x4000
+#define	CAPCOM2_CCM1_MOD7_MODE1					0x5000
+#define	CAPCOM2_CCM1_MOD7_MODE2					0x6000
+#define	CAPCOM2_CCM1_MOD7_MODE3					0x7000
+#define	CAPCOM2_CCM1_ACC7						BIT(15)							 // Timer of the channel 7
+#define	CAPCOM2_CCM1_ACC7_T0					0x0
+#define	CAPCOM2_CCM1_ACC7_T1					0x8000
+
+/* Double-register compare mode */
+#define	CAPCOM2_DRM								MMIO16(0xFF2A)
+#define	CAPCOM2_DRM_DR0M						GENMASK(1, 0)					 // Double-register mode of the channels 0 and 4
+#define	CAPCOM2_DRM_DR0M_SHIFT					0
+#define	CAPCOM2_DRM_DR0M_CON					0x0
+#define	CAPCOM2_DRM_DR0M_DIS					0x1
+#define	CAPCOM2_DRM_DR0M_EN						0x2
+#define	CAPCOM2_DRM_DR0M_RES					0x3
+#define	CAPCOM2_DRM_DR1M						GENMASK(3, 2)					 // Double-register mode of the channels 1 and 5
+#define	CAPCOM2_DRM_DR1M_SHIFT					2
+#define	CAPCOM2_DRM_DR1M_CON					0x0
+#define	CAPCOM2_DRM_DR1M_DIS					0x4
+#define	CAPCOM2_DRM_DR1M_EN						0x8
+#define	CAPCOM2_DRM_DR1M_RES					0xC
+#define	CAPCOM2_DRM_DR2M						GENMASK(5, 4)					 // Double-register mode of the channels 2 and 6
+#define	CAPCOM2_DRM_DR2M_SHIFT					4
+#define	CAPCOM2_DRM_DR2M_CON					0x0
+#define	CAPCOM2_DRM_DR2M_DIS					0x10
+#define	CAPCOM2_DRM_DR2M_EN						0x20
+#define	CAPCOM2_DRM_DR2M_RES					0x30
+#define	CAPCOM2_DRM_DR3M						GENMASK(7, 6)					 // Double-register mode of the channels 3 and 7
+#define	CAPCOM2_DRM_DR3M_SHIFT					6
+#define	CAPCOM2_DRM_DR3M_CON					0x0
+#define	CAPCOM2_DRM_DR3M_DIS					0x40
+#define	CAPCOM2_DRM_DR3M_EN						0x80
+#define	CAPCOM2_DRM_DR3M_RES					0xC0
+
+/* Compare output */
+#define	CAPCOM2_OUT								MMIO16(0xFF2C)
+#define	CAPCOM2_OUT_O0							BIT(0)							 // Output of the channel 0
+#define	CAPCOM2_OUT_O1							BIT(1)							 // Output of the channel 1
+#define	CAPCOM2_OUT_O2							BIT(2)							 // Output of the channel 2
+#define	CAPCOM2_OUT_O3							BIT(3)							 // Output of the channel 3
+#define	CAPCOM2_OUT_O4							BIT(4)							 // Output of the channel 4
+#define	CAPCOM2_OUT_O5							BIT(5)							 // Output of the channel 5
+#define	CAPCOM2_OUT_O6							BIT(6)							 // Output of the channel 6
+#define	CAPCOM2_OUT_O7							BIT(7)							 // Output of the channel 7
 
 /* Module identification */
 #define	CAPCOM2_ID								MMIO16(0xFFEE)
@@ -1381,49 +1798,54 @@
 // CGU
 // Clock generation unit
 /* Module identification */
-#define	CGU_ID					MMIO16(0xEFC8)
-#define	CGU_ID_REV				GENMASK(7, 0)
-#define	CGU_ID_REV_SHIFT		0
-#define	CGU_ID_NUMBER			GENMASK(15, 8)
-#define	CGU_ID_NUMBER_SHIFT		8
+#define	CGU_ID						MMIO16(0xEFC8)
+#define	CGU_ID_REV					GENMASK(7, 0)
+#define	CGU_ID_REV_SHIFT			0
+#define	CGU_ID_NUMBER				GENMASK(15, 8)
+#define	CGU_ID_NUMBER_SHIFT			8
 
 /* Core clock */
-#define	CGU_CORE_CLK			MMIO16(0xEFD0)
-#define	CGU_CORE_CLK_PLL_ENABLE	BIT(0)			 // Enable the PLL
-#define	CGU_CORE_CLK_DSP_PLL	BIT(1)			 // Clock the DSP from the PLL
-#define	CGU_CORE_CLK_DIV		GENMASK(10, 8)	 // Divider
-#define	CGU_CORE_CLK_DIV_SHIFT	8
-#define	CGU_CORE_CLK_DIV_DIV1	0x0
-#define	CGU_CORE_CLK_DIV_DIV2	0x100
+#define	CGU_CORE_CLK				MMIO16(0xEFD0)
+#define	CGU_CORE_CLK_PLL_ENABLE		BIT(0)			 // Enable the PLL
+#define	CGU_CORE_CLK_DSP_PLL		BIT(1)			 // Clock the DSP from the PLL
+#define	CGU_CORE_CLK_DIV			GENMASK(10, 8)	 // Divider
+#define	CGU_CORE_CLK_DIV_SHIFT		8
+#define	CGU_CORE_CLK_DIV_DIV1		0x0
+#define	CGU_CORE_CLK_DIV_DIV2		0x100
 
 /* Clock requests */
-#define	CGU_CLK_REQ				MMIO16(0xEFD4)
-#define	CGU_CLK_REQ_AFE			BIT(0)			 // Request of the clock of the voice front end
-#define	CGU_CLK_REQ_BASEBAND	BIT(1)			 // Request of the clock of the baseband receiver
-#define	CGU_CLK_REQ_DSP			BIT(2)			 // Request of the DSP clock
+#define	CGU_CLK_REQ					MMIO16(0xEFD4)
+#define	CGU_CLK_REQ_AFE				BIT(0)			 // Request of the clock of the voice front end
+#define	CGU_CLK_REQ_BASEBAND		BIT(1)			 // Request of the clock of the baseband receiver
+#define	CGU_CLK_REQ_DSP				BIT(2)			 // Request of the DSP clock
 
 /* Clock status */
-#define	CGU_CLK_STAT			MMIO16(0xEFD8)
-#define	CGU_CLK_STAT_AFE		BIT(0)			 // The clock of the voice front end is requested
-#define	CGU_CLK_STAT_BASEBAND	BIT(1)			 // The clock of the baseband receiver is requested
-#define	CGU_CLK_STAT_DSP		BIT(2)			 // The DSP clock is requested
+#define	CGU_CLK_STAT				MMIO16(0xEFD8)
+#define	CGU_CLK_STAT_AFE			BIT(0)			 // The clock of the voice front end is requested
+#define	CGU_CLK_STAT_BASEBAND		BIT(1)			 // The clock of the baseband receiver is requested
+#define	CGU_CLK_STAT_DSP			BIT(2)			 // The DSP clock is requested
 
 /* Module clocks */
-#define	CGU_MOD_CLK				MMIO16(0xEFDA)
-#define	CGU_MOD_CLK_ASC0		GENMASK(1, 0)	 // Clock of the ASC0
-#define	CGU_MOD_CLK_ASC0_SHIFT	0
-#define	CGU_MOD_CLK_ASC0_DIV2	0x0
-#define	CGU_MOD_CLK_ASC0_DIV1	0x1
-#define	CGU_MOD_CLK_SSC			GENMASK(5, 4)	 // Clock of the SSC
-#define	CGU_MOD_CLK_SSC_SHIFT	4
-#define	CGU_MOD_CLK_GPT			BIT(9)			 // Clock of the GPT
-#define	CGU_MOD_CLK_GPT_DIV4	0x0
-#define	CGU_MOD_CLK_GPT_DIV1	0x200
+#define	CGU_MOD_CLK					MMIO16(0xEFDA)
+#define	CGU_MOD_CLK_ASC0			GENMASK(1, 0)	 // Clock of the ASC0
+#define	CGU_MOD_CLK_ASC0_SHIFT		0
+#define	CGU_MOD_CLK_ASC0_DIV2		0x0
+#define	CGU_MOD_CLK_ASC0_DIV1		0x1
+#define	CGU_MOD_CLK_SSC				GENMASK(5, 4)	 // Clock of the SSC
+#define	CGU_MOD_CLK_SSC_SHIFT		4
+#define	CGU_MOD_CLK_CAPCOM			GENMASK(7, 6)	 // Clock of the CAPCOM1 and the CAPCOM2
+#define	CGU_MOD_CLK_CAPCOM_SHIFT	6
+#define	CGU_MOD_CLK_CAPCOM_DIV4		0x0
+#define	CGU_MOD_CLK_CAPCOM_DIV2		0x40
+#define	CGU_MOD_CLK_CAPCOM_DIV1		0x80
+#define	CGU_MOD_CLK_GPT				BIT(9)			 // Clock of the GPT
+#define	CGU_MOD_CLK_GPT_DIV4		0x0
+#define	CGU_MOD_CLK_GPT_DIV1		0x200
 
 /* DSP control */
-#define	CGU_DSP_CTRL			MMIO16(0xEFE0)
-#define	CGU_DSP_CTRL_RESET		BIT(0)			 // DSP reset
-#define	CGU_DSP_CTRL_DIV2		BIT(15)			 // Halve the core clock of the DSP
+#define	CGU_DSP_CTRL				MMIO16(0xEFE0)
+#define	CGU_DSP_CTRL_RESET			BIT(0)			 // DSP reset
+#define	CGU_DSP_CTRL_DIV2			BIT(15)			 // Halve the core clock of the DSP
 
 
 // CORE
