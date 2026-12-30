@@ -14,6 +14,7 @@
 
 
 // IRQ numbers
+#define	INTR_EXT_DSP0_IRQ	IRQ_ITC(23)
 #define	SCU_FEX0_IRQ		IRQ_ITC(24)
 #define	SCU_FEX1_IRQ		IRQ_ITC(25)
 #define	SCU_FEX2_IRQ		IRQ_ITC(26)
@@ -28,6 +29,8 @@
 #define	GPT_T5_IRQ			IRQ_ITC(37)
 #define	GPT_T6_IRQ			IRQ_ITC(38)
 #define	GPT_CAPREL_IRQ		IRQ_ITC(39)
+#define	INTR_EXT_DSP1_IRQ	IRQ_ITC(40)
+#define	INTR_EXT_DSP2_IRQ	IRQ_ITC(41)
 #define	ASC0_TX_IRQ			IRQ_ITC(42)
 #define	ASC0_RX_IRQ			IRQ_ITC(43)
 #define	ASC0_ERR_IRQ		IRQ_ITC(44)
@@ -468,6 +471,18 @@
 #define	GPT_T6CON_T6SR					BIT(15)			 // Reload from CAPREL enable
 
 
+// INTR_EXT
+// Interrupts between the MCU and the DSP and the break bus switch
+/* Interrupts and acknowledges between the MCU and the DSP */
+#define	INTR_EXT_MCU_DSP_INT_ACK						MMIO16(0xF1B2)
+#define	INTR_EXT_MCU_DSP_INT_ACK_MCU_TO_DSP_IRQ			GENMASK(3, 0)	 // Interrupt requests to the DSP
+#define	INTR_EXT_MCU_DSP_INT_ACK_MCU_TO_DSP_IRQ_SHIFT	0
+#define	INTR_EXT_MCU_DSP_INT_ACK_MCU_TO_DSP_ACK			GENMASK(7, 4)	 // Acknowledges of the MCU to the DSP
+#define	INTR_EXT_MCU_DSP_INT_ACK_MCU_TO_DSP_ACK_SHIFT	4
+#define	INTR_EXT_MCU_DSP_INT_ACK_DSP_TO_MCU_ACK			GENMASK(11, 8)	 // Acknowledges of the DSP to the MCU
+#define	INTR_EXT_MCU_DSP_INT_ACK_DSP_TO_MCU_ACK_SHIFT	8
+
+
 // ITC
 // C166 interrupt controller
 /* Interrupt control of one source */
@@ -578,6 +593,130 @@
 #define	KEYPAD_KBDOUT				MMIO16(0xEF1C)
 #define	KEYPAD_KBDOUT_KYOUT			GENMASK(5, 0)	 // Output lines
 #define	KEYPAD_KBDOUT_KYOUT_SHIFT	0
+
+
+// MCS
+// Communication flags and semaphores between the MCU and the DSP, MCU side
+/* Semaphore set, DSP_SEMS in the register map */
+#define	MCS_MCU_SEMS				MMIO16(0xEF32)
+#define	MCS_MCU_SEMS_SEMS0			BIT(0)			 // Set the semaphore 0
+#define	MCS_MCU_SEMS_SEMS1			BIT(1)			 // Set the semaphore 1
+#define	MCS_MCU_SEMS_SEMS2			BIT(2)			 // Set the semaphore 2
+#define	MCS_MCU_SEMS_SEMS3			BIT(3)			 // Set the semaphore 3
+#define	MCS_MCU_SEMS_SEMS4			BIT(4)			 // Set the semaphore 4
+#define	MCS_MCU_SEMS_SEMS5			BIT(5)			 // Set the semaphore 5
+#define	MCS_MCU_SEMS_SEMS6			BIT(6)			 // Set the semaphore 6
+#define	MCS_MCU_SEMS_SEMS7			BIT(7)			 // Set the semaphore 7
+#define	MCS_MCU_SEMS_SEMS8			BIT(8)			 // Set the semaphore 8
+#define	MCS_MCU_SEMS_SEMS9			BIT(9)			 // Set the semaphore 9
+#define	MCS_MCU_SEMS_SEMS10			BIT(10)			 // Set the semaphore 10
+#define	MCS_MCU_SEMS_SEMS11			BIT(11)			 // Set the semaphore 11
+#define	MCS_MCU_SEMS_SEMS12			BIT(12)			 // Set the semaphore 12
+#define	MCS_MCU_SEMS_SEMS13			BIT(13)			 // Set the semaphore 13
+#define	MCS_MCU_SEMS_SEMS14			BIT(14)			 // Set the semaphore 14
+#define	MCS_MCU_SEMS_SEMS15			BIT(15)			 // Set the semaphore 15
+
+/* Semaphore reset, DSP_SEMR in the register map */
+#define	MCS_MCU_SEMR				MMIO16(0xEF34)
+#define	MCS_MCU_SEMR_SEMR0			BIT(0)			 // Reset the semaphore 0
+#define	MCS_MCU_SEMR_SEMR1			BIT(1)			 // Reset the semaphore 1
+#define	MCS_MCU_SEMR_SEMR2			BIT(2)			 // Reset the semaphore 2
+#define	MCS_MCU_SEMR_SEMR3			BIT(3)			 // Reset the semaphore 3
+#define	MCS_MCU_SEMR_SEMR4			BIT(4)			 // Reset the semaphore 4
+#define	MCS_MCU_SEMR_SEMR5			BIT(5)			 // Reset the semaphore 5
+#define	MCS_MCU_SEMR_SEMR6			BIT(6)			 // Reset the semaphore 6
+#define	MCS_MCU_SEMR_SEMR7			BIT(7)			 // Reset the semaphore 7
+#define	MCS_MCU_SEMR_SEMR8			BIT(8)			 // Reset the semaphore 8
+#define	MCS_MCU_SEMR_SEMR9			BIT(9)			 // Reset the semaphore 9
+#define	MCS_MCU_SEMR_SEMR10			BIT(10)			 // Reset the semaphore 10
+#define	MCS_MCU_SEMR_SEMR11			BIT(11)			 // Reset the semaphore 11
+#define	MCS_MCU_SEMR_SEMR12			BIT(12)			 // Reset the semaphore 12
+#define	MCS_MCU_SEMR_SEMR13			BIT(13)			 // Reset the semaphore 13
+#define	MCS_MCU_SEMR_SEMR14			BIT(14)			 // Reset the semaphore 14
+#define	MCS_MCU_SEMR_SEMR15			BIT(15)			 // Reset the semaphore 15
+
+/* Semaphore state, DSP_SEM in the register map */
+#define	MCS_MCU_SEM					MMIO16(0xEF36)
+#define	MCS_MCU_SEM_SEM0			BIT(0)			 // State of the semaphore 0
+#define	MCS_MCU_SEM_SEM1			BIT(1)			 // State of the semaphore 1
+#define	MCS_MCU_SEM_SEM2			BIT(2)			 // State of the semaphore 2
+#define	MCS_MCU_SEM_SEM3			BIT(3)			 // State of the semaphore 3
+#define	MCS_MCU_SEM_SEM4			BIT(4)			 // State of the semaphore 4
+#define	MCS_MCU_SEM_SEM5			BIT(5)			 // State of the semaphore 5
+#define	MCS_MCU_SEM_SEM6			BIT(6)			 // State of the semaphore 6
+#define	MCS_MCU_SEM_SEM7			BIT(7)			 // State of the semaphore 7
+#define	MCS_MCU_SEM_SEM8			BIT(8)			 // State of the semaphore 8
+#define	MCS_MCU_SEM_SEM9			BIT(9)			 // State of the semaphore 9
+#define	MCS_MCU_SEM_SEM10			BIT(10)			 // State of the semaphore 10
+#define	MCS_MCU_SEM_SEM11			BIT(11)			 // State of the semaphore 11
+#define	MCS_MCU_SEM_SEM12			BIT(12)			 // State of the semaphore 12
+#define	MCS_MCU_SEM_SEM13			BIT(13)			 // State of the semaphore 13
+#define	MCS_MCU_SEM_SEM14			BIT(14)			 // State of the semaphore 14
+#define	MCS_MCU_SEM_SEM15			BIT(15)			 // State of the semaphore 15
+
+/* Module identification of the communication flags */
+#define	MCS_MCU_CFID				MMIO16(0xEF38)
+#define	MCS_MCU_CFID_REV			GENMASK(7, 0)
+#define	MCS_MCU_CFID_REV_SHIFT		0
+#define	MCS_MCU_CFID_NUMBER			GENMASK(15, 8)
+#define	MCS_MCU_CFID_NUMBER_SHIFT	8
+
+/* Communication flag set */
+#define	MCS_MCU_CFS					MMIO16(0xEF3A)
+#define	MCS_MCU_CFS_CFS0			BIT(0)			 // Set the communication flag 0
+#define	MCS_MCU_CFS_CFS1			BIT(1)			 // Set the communication flag 1
+#define	MCS_MCU_CFS_CFS2			BIT(2)			 // Set the communication flag 2
+#define	MCS_MCU_CFS_CFS3			BIT(3)			 // Set the communication flag 3
+#define	MCS_MCU_CFS_CFS4			BIT(4)			 // Set the communication flag 4
+#define	MCS_MCU_CFS_CFS5			BIT(5)			 // Set the communication flag 5
+#define	MCS_MCU_CFS_CFS6			BIT(6)			 // Set the communication flag 6
+#define	MCS_MCU_CFS_CFS7			BIT(7)			 // Set the communication flag 7
+#define	MCS_MCU_CFS_CFS8			BIT(8)			 // Set the communication flag 8
+#define	MCS_MCU_CFS_CFS9			BIT(9)			 // Set the communication flag 9
+#define	MCS_MCU_CFS_CFS10			BIT(10)			 // Set the communication flag 10
+#define	MCS_MCU_CFS_CFS11			BIT(11)			 // Set the communication flag 11
+#define	MCS_MCU_CFS_CFS12			BIT(12)			 // Set the communication flag 12
+#define	MCS_MCU_CFS_CFS13			BIT(13)			 // Set the communication flag 13
+#define	MCS_MCU_CFS_CFS14			BIT(14)			 // Set the communication flag 14
+#define	MCS_MCU_CFS_CFS15			BIT(15)			 // Set the communication flag 15
+
+/* Communication flag reset */
+#define	MCS_MCU_CFR					MMIO16(0xEF3C)
+#define	MCS_MCU_CFR_CFR0			BIT(0)			 // Reset the communication flag 0
+#define	MCS_MCU_CFR_CFR1			BIT(1)			 // Reset the communication flag 1
+#define	MCS_MCU_CFR_CFR2			BIT(2)			 // Reset the communication flag 2
+#define	MCS_MCU_CFR_CFR3			BIT(3)			 // Reset the communication flag 3
+#define	MCS_MCU_CFR_CFR4			BIT(4)			 // Reset the communication flag 4
+#define	MCS_MCU_CFR_CFR5			BIT(5)			 // Reset the communication flag 5
+#define	MCS_MCU_CFR_CFR6			BIT(6)			 // Reset the communication flag 6
+#define	MCS_MCU_CFR_CFR7			BIT(7)			 // Reset the communication flag 7
+#define	MCS_MCU_CFR_CFR8			BIT(8)			 // Reset the communication flag 8
+#define	MCS_MCU_CFR_CFR9			BIT(9)			 // Reset the communication flag 9
+#define	MCS_MCU_CFR_CFR10			BIT(10)			 // Reset the communication flag 10
+#define	MCS_MCU_CFR_CFR11			BIT(11)			 // Reset the communication flag 11
+#define	MCS_MCU_CFR_CFR12			BIT(12)			 // Reset the communication flag 12
+#define	MCS_MCU_CFR_CFR13			BIT(13)			 // Reset the communication flag 13
+#define	MCS_MCU_CFR_CFR14			BIT(14)			 // Reset the communication flag 14
+#define	MCS_MCU_CFR_CFR15			BIT(15)			 // Reset the communication flag 15
+
+/* Communication flag status */
+#define	MCS_MCU_CFSTA				MMIO16(0xEF3E)
+#define	MCS_MCU_CFSTA_CFSTA0		BIT(0)			 // State of the communication flag 0
+#define	MCS_MCU_CFSTA_CFSTA1		BIT(1)			 // State of the communication flag 1
+#define	MCS_MCU_CFSTA_CFSTA2		BIT(2)			 // State of the communication flag 2
+#define	MCS_MCU_CFSTA_CFSTA3		BIT(3)			 // State of the communication flag 3
+#define	MCS_MCU_CFSTA_CFSTA4		BIT(4)			 // State of the communication flag 4
+#define	MCS_MCU_CFSTA_CFSTA5		BIT(5)			 // State of the communication flag 5
+#define	MCS_MCU_CFSTA_CFSTA6		BIT(6)			 // State of the communication flag 6
+#define	MCS_MCU_CFSTA_CFSTA7		BIT(7)			 // State of the communication flag 7
+#define	MCS_MCU_CFSTA_CFSTA8		BIT(8)			 // State of the communication flag 8
+#define	MCS_MCU_CFSTA_CFSTA9		BIT(9)			 // State of the communication flag 9
+#define	MCS_MCU_CFSTA_CFSTA10		BIT(10)			 // State of the communication flag 10
+#define	MCS_MCU_CFSTA_CFSTA11		BIT(11)			 // State of the communication flag 11
+#define	MCS_MCU_CFSTA_CFSTA12		BIT(12)			 // State of the communication flag 12
+#define	MCS_MCU_CFSTA_CFSTA13		BIT(13)			 // State of the communication flag 13
+#define	MCS_MCU_CFSTA_CFSTA14		BIT(14)			 // State of the communication flag 14
+#define	MCS_MCU_CFSTA_CFSTA15		BIT(15)			 // State of the communication flag 15
 
 
 // PCL
@@ -978,24 +1117,6 @@
 #define	SSC_ID_NUMBER_SHIFT	8
 
 
-// TPU
-// Time processing unit: GSM timer and RF control
-/* Module identification */
-#define	TPU_ID				MMIO16(0xE008)
-#define	TPU_ID_REV			GENMASK(7, 0)
-#define	TPU_ID_REV_SHIFT	0
-#define	TPU_ID_NUMBER		GENMASK(15, 8)
-#define	TPU_ID_NUMBER_SHIFT	8
-
-/* Time group enable, top part */
-#define	TPU_TGERT			MMIO16(0xE046)
-
-/* Timer parameters */
-#define	TPU_TPARA			MMIO16(0xE048)
-#define	TPU_TPARA_TINI		BIT(0)			 // Timer initialization
-#define	TPU_TPARA_FDIS		BIT(1)			 // Fade-out unit disable
-
-
 // WDT
 // Watchdog timer of the C166 family (XC167-16 System Units, C167CR)
 /* Counter */
@@ -1012,6 +1133,55 @@
 #define	WDT_WDTCON_WDTPRE		BIT(7)			 // Input prescaler
 #define	WDT_WDTCON_WDTREL		GENMASK(15, 8)	 // Reload value of the high byte
 #define	WDT_WDTCON_WDTREL_SHIFT	8
+
+
+// TPU
+// Time processing unit: GSM timer and RF control
+#define	TPU_RFRAM_BASE			0xE080
+#define	TPU_RFRAM_SIZE			0x380
+#define	TPU_RFRAM(n)			MMIO16(TPU_RFRAM_BASE + ((n) * 0x2))
+
+#define	TPU_RAM_BASE			0xE400
+#define	TPU_RAM_SIZE			0x400
+#define	TPU_RAM(n)				MMIO16(TPU_RAM_BASE + ((n) * 0x2))
+
+/* Module identification */
+#define	TPU_ID					MMIO16(0xE008)
+#define	TPU_ID_REV				GENMASK(7, 0)
+#define	TPU_ID_REV_SHIFT		0
+#define	TPU_ID_NUMBER			GENMASK(15, 8)
+#define	TPU_ID_NUMBER_SHIFT		8
+
+/* Timer overflow value */
+#define	TPU_TOVF				MMIO16(0xE022)
+#define	TPU_TOVF_TOVF			GENMASK(14, 0)							 // Overflow value
+#define	TPU_TOVF_TOVF_SHIFT		0
+
+/* Counter latch */
+#define	TPU_TCLT				MMIO16(0xE034)
+#define	TPU_TCLT_TCLT			GENMASK(14, 0)							 // Counter value
+#define	TPU_TCLT_TCLT_SHIFT		0
+
+/* Bottom address of the timing events */
+#define	TPU_TEAPB				MMIO16(0xE040)
+#define	TPU_TEAPB_TEAPB			GENMASK(8, 0)							 // Address in the timer RAM
+#define	TPU_TEAPB_TEAPB_SHIFT	0
+
+/* Top address of the timing events */
+#define	TPU_TEAPT				MMIO16(0xE042)
+#define	TPU_TEAPT_TEAPT			GENMASK(8, 0)							 // Address in the timer RAM
+#define	TPU_TEAPT_TEAPT_SHIFT	0
+
+/* Time group enable, top part */
+#define	TPU_TGERT				MMIO16(0xE046)
+
+/* Time group enable, bottom part */
+#define	TPU_TGERB				MMIO16(0xE048)
+
+/* Timer parameters */
+#define	TPU_TPARA				MMIO16(0xE060)
+#define	TPU_TPARA_TINI			BIT(0)									 // Timer initialization
+#define	TPU_TPARA_FDIS			BIT(1)									 // Fade-out unit disable
 
 
 // I2C
@@ -1219,10 +1389,24 @@
 
 /* Core clock */
 #define	CGU_CORE_CLK			MMIO16(0xEFD0)
+#define	CGU_CORE_CLK_PLL_ENABLE	BIT(0)			 // Enable the PLL
+#define	CGU_CORE_CLK_DSP_PLL	BIT(1)			 // Clock the DSP from the PLL
 #define	CGU_CORE_CLK_DIV		GENMASK(10, 8)	 // Divider
 #define	CGU_CORE_CLK_DIV_SHIFT	8
 #define	CGU_CORE_CLK_DIV_DIV1	0x0
 #define	CGU_CORE_CLK_DIV_DIV2	0x100
+
+/* Clock requests */
+#define	CGU_CLK_REQ				MMIO16(0xEFD4)
+#define	CGU_CLK_REQ_AFE			BIT(0)			 // Request of the clock of the voice front end
+#define	CGU_CLK_REQ_BASEBAND	BIT(1)			 // Request of the clock of the baseband receiver
+#define	CGU_CLK_REQ_DSP			BIT(2)			 // Request of the DSP clock
+
+/* Clock status */
+#define	CGU_CLK_STAT			MMIO16(0xEFD8)
+#define	CGU_CLK_STAT_AFE		BIT(0)			 // The clock of the voice front end is requested
+#define	CGU_CLK_STAT_BASEBAND	BIT(1)			 // The clock of the baseband receiver is requested
+#define	CGU_CLK_STAT_DSP		BIT(2)			 // The DSP clock is requested
 
 /* Module clocks */
 #define	CGU_MOD_CLK				MMIO16(0xEFDA)
@@ -1235,6 +1419,11 @@
 #define	CGU_MOD_CLK_GPT			BIT(9)			 // Clock of the GPT
 #define	CGU_MOD_CLK_GPT_DIV4	0x0
 #define	CGU_MOD_CLK_GPT_DIV1	0x200
+
+/* DSP control */
+#define	CGU_DSP_CTRL			MMIO16(0xEFE0)
+#define	CGU_DSP_CTRL_RESET		BIT(0)			 // DSP reset
+#define	CGU_DSP_CTRL_DIV2		BIT(15)			 // Halve the core clock of the DSP
 
 
 // CORE

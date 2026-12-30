@@ -1,0 +1,34 @@
+#pragma once
+// IWYU pragma: private, include "dsp.h"
+
+// PMB7850 TeakLite memory map
+#define	TEAK_PRAM_BASE			0x0000
+#define	TEAK_PRAM_SIZE			0x1000
+#define	TEAK_PROM_FIXED_BASE	0x1000
+#define	TEAK_PROM_FIXED_SIZE	0xF000
+#define	TEAK_XRAM_BASE			0x0000
+#define	TEAK_XRAM_SIZE			0x3C00
+#define	TEAK_DROM_FIXED_BASE	0x4000
+#define	TEAK_DROM_FIXED_SIZE	0x9000
+#define	TEAK_SHARED_RAM_BASE	0xE000
+#define	TEAK_SHARED_RAM_SIZE	0x0200
+#define	TEAK_MODULATOR_RAM_BASE	0xE200
+#define	TEAK_MODULATOR_RAM_SIZE	0x0200
+#define	TEAK_CIPHER_RAM_BASE	0xE400
+#define	TEAK_CIPHER_RAM_SIZE	0x0040
+#define	TEAK_YRAM_BASE			0xF800
+#define	TEAK_YRAM_SIZE			0x0800
+
+// PMB7850 TeakLite peripheral bases
+#define	TEAK_INT_BASE			0xE501
+#define	TEAK_CIPH_BASE			0xE520
+#define	TEAK_TMR1_BASE			0xE530
+#define	TEAK_TMR2_BASE			0xE538
+#define	TEAK_ACS_BASE			0xE540
+#define	TEAK_MOD_BASE			0xE550
+#define	TEAK_I2S_BASE			0xE560
+#define	TEAK_AFE_BASE			0xE570
+#define	TEAK_BB_BASE			0xE581
+#define	TEAK_XBIU_BASE			0xE590
+#define	TEAK_MCS_BASE			0xE599
+#define	TEAK_DSP_BASE			0xE59F

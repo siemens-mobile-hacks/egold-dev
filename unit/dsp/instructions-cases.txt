@@ -1,0 +1,915 @@
+0 nop flags clear
+1 nop writable flags set
+2 add immediate zero
+3 add immediate low carry
+4 add immediate positive max
+5 add immediate negative one
+6 add immediate negative min
+7 add immediate alternating
+8 sub immediate zero
+9 sub immediate low carry
+10 sub immediate positive max
+11 sub immediate negative one
+12 sub immediate negative min
+13 sub immediate alternating
+14 cmp immediate zero
+15 cmp immediate low carry
+16 cmp immediate positive max
+17 cmp immediate negative one
+18 cmp immediate negative min
+19 cmp immediate alternating
+20 and immediate zero
+21 and immediate low carry
+22 and immediate positive max
+23 and immediate negative one
+24 and immediate negative min
+25 and immediate alternating
+26 or immediate zero
+27 or immediate low carry
+28 or immediate positive max
+29 or immediate negative one
+30 or immediate negative min
+31 or immediate alternating
+32 xor immediate zero
+33 xor immediate low carry
+34 xor immediate positive max
+35 xor immediate negative one
+36 xor immediate negative min
+37 xor immediate alternating
+38 clr a0 always
+39 clrr a0 always
+40 inc a0 always
+41 dec a0 always
+42 neg a0 always
+43 not a0 always
+44 shl a0 always
+45 shl4 a0 always
+46 shr a0 always
+47 shr4 a0 always
+48 rol a0 always
+49 ror a0 always
+50 rnd a0 always
+51 inc a0 false eq
+52 inc a0 true eq
+53 dec a0 false eq
+54 dec a0 true eq
+55 neg a0 false eq
+56 neg a0 true eq
+57 not a0 false eq
+58 not a0 true eq
+59 shl a0 false eq
+60 shl a0 true eq
+61 shr a0 false eq
+62 shr a0 true eq
+63 add register low carry
+64 sub register borrow
+65 and register mask
+66 or register mask
+67 xor register mask
+68 addh register
+69 addl register
+70 subh register
+71 subl register
+72 mpy y0 r0 0000
+73 sqr r0 0001
+74 inc a0 neq flags clear
+75 inc a0 gt flags set
+76 inc a0 ge flags clear
+77 inc a0 lt flags set
+78 inc a0 le flags clear
+79 inc a0 mn flags set
+80 inc a0 c flags clear
+81 inc a0 v flags set
+82 inc a0 e flags clear
+83 inc a0 l flags set
+84 inc a0 nr flags clear
+85 add short immediate 00
+86 sub short immediate 01
+87 cmp short immediate 7F
+88 and short immediate 80
+89 or short immediate FF
+90 xor short immediate 00
+91 set long immediate r0 5555 AAAA
+92 rst long immediate r0 0000 FFFF
+93 chng long immediate r0 0000 8001
+94 addv long immediate r0 7FFF 0001
+95 cmpv long immediate r0 FFFF FFFF
+96 subv long immediate r0 0000 0001
+97 tstb r0 bit 0 value FFFF
+98 shfi a1 a0 -1
+99 shfc a1 a0 -31
+100 shfi a1 a0 15
+101 shfc a1 a0 31
+102 exp r0 a0 0000
+103 add indirect r0++s
+104 sub indirect r0 no step
+105 cmp indirect r0++
+106 and indirect r0--
+107 or indirect r0++s
+108 xor indirect r0 no step
+109 addh indirect r0++
+110 addl indirect r0--
+111 subh indirect r0++s
+112 subl indirect r0 no step
+113 mpysu y0 r0 5555
+114 mac y0 r0 0000
+115 macus y0 r0 0001
+116 maa y0 r0 7FFF
+117 macuu y0 r0 8000
+118 macsu y0 r0 FFFF
+119 maasu y0 r0 5555
+120 mov long immediate r0 0000
+121 mov short immediate a0h positive zero
+122 mov short immediate a1h positive one
+123 mov short immediate r0 positive max
+124 mov short immediate a0h negative min
+125 mov short immediate a1h negative one
+126 mov unsigned short immediate a1l 01
+127 mov register r0 to a0l
+128 movs r0 a0 7FFF
+129 movr r0 a0 8000
+130 mov page direct to a1 offset 00
+131 mov page direct to a1h
+132 mov long absolute to a0
+133 mov r7 relative short positive zero
+134 mov r7 relative short positive max
+135 mov r7 relative short negative one
+136 mov r7 relative short negative min
+137 mov r7 relative long positive
+138 mov r7 relative long negative
+139 mov indirect read r4++s
+140 mov indirect r0 to b1h
+141 mov indirect write r5++
+142 add direct page
+143 add direct long
+144 sub direct page
+145 sub direct long
+146 cmp direct page
+147 cmp direct long
+148 and direct page
+149 and direct long
+150 or direct page
+151 or direct long
+152 xor direct page
+153 xor direct long
+154 cmpu r0 a0 FFFF
+155 tst0 long mask r0 AAAA FFFF
+156 tst1 long mask r0 0000 0001
+157 norm a0 r3 positive unnormalized++
+158 norm a0 r3 negative unnormalized--
+159 norm a0 r3 positive normalized++s
+160 norm a0 r4 negative normalized no step
+161 lim a0 in range
+162 lim a0 positive overflow
+163 lim a0 negative overflow
+164 lim a0 positive edge
+165 lim a0 negative edge
+166 pacr a0 ps1 value 8000
+167 msu r0 a0 5555
+168 sqra r0 a0 0000
+169 mpyi y0 positive zero
+170 mpyi y0 positive one
+171 mpyi y0 positive max
+172 mpyi y0 negative min
+173 mpyi y0 negative one
+174 modr r0++ start 0001
+175 modr r0-- dmod start 0001
+176 rep immediate inc count 2
+177 rep register inc count 1
+178 rep register selector y0
+179 push r1 pop a0l 0000
+180 push immediate pop a0l 0000
+181 push r1 pop a0l 0001
+182 push immediate pop a0l 0001
+183 push r1 pop a0l 7FFF
+184 push immediate pop a0l 7FFF
+185 push r1 pop a0l 8000
+186 push immediate pop a0l 8000
+187 push r1 pop a0l FFFF
+188 push immediate pop a0l FFFF
+189 push r1 pop a0l A55A
+190 push immediate pop a0l A55A
+191 movsi y0 a1 shift -1
+192 movsi r0 a0 shift 0
+193 mov direct a0h ext0 value 8000
+194 mov direct a0h eu ext0 value 7FFF
+195 mov direct a0h ext5 value 8000
+196 mov direct a0h eu ext5 value 7FFF
+197 mov direct a0h extF value 8000
+198 mov direct a0h eu extF value 7FFF
+199 divs a0 dividend 7FFF divisor 0003 steps 16
+200 max a1 ge r0 step0
+201 min a1 le r0 step1
+202 maxd a0 ge r0 step2
+203 maxd equal a0 ge r0 step3
+204 brr always flags clear
+205 brr always flags set
+206 brr eq flags clear
+207 brr eq flags set
+208 brr neq flags clear
+209 brr neq flags set
+210 brr gt flags clear
+211 brr gt flags set
+212 brr ge flags clear
+213 brr ge flags set
+214 brr lt flags clear
+215 brr lt flags set
+216 brr le flags clear
+217 brr le flags set
+218 brr nn flags clear
+219 brr nn flags set
+220 brr c flags clear
+221 brr c flags set
+222 brr v flags clear
+223 brr v flags set
+224 brr e flags clear
+225 brr e flags set
+226 brr l flags clear
+227 brr l flags set
+228 brr nr flags clear
+229 brr nr flags set
+230 brr niu0 flags clear
+231 brr niu0 flags set
+232 brr iu0 flags clear
+233 brr iu0 flags set
+234 brr iu1 flags clear
+235 brr iu1 flags set
+236 callr always and ret
+237 callr false preserves stack
+238 ret false falls through
+239 brr signed offset endpoints taken
+240 callr signed negative offset boundary
+241 callr signed positive offset boundary
+242 modulo r2 plus one boundary wrap
+243 modulo r3 minus one boundary wrap
+244 modulo r4 plus step two boundary wrap
+245 modulo r5 minus step three boundary wrap
+246 modulo r0 plus step three full irregular cycle
+247 modr r1 dmod overrides enabled modulo
+248 modulo indirect r0 eight-entry ring
+249 saturation enabled mov a0h positive overflow
+250 saturation enabled push a0l positive overflow
+251 saturation disabled mov a0h positive overflow
+252 saturation disabled push a0l positive overflow
+253 lim a1 same positive overflow sat-enabled
+254 lim a0 to a1 positive overflow sat-enabled
+255 lim a1 same positive overflow sat-disabled
+256 lim a0 to a1 positive overflow sat-disabled
+257 saturation enabled mov a0h negative overflow
+258 saturation enabled push a0l negative overflow
+259 saturation disabled mov a0h negative overflow
+260 saturation disabled push a0l negative overflow
+261 lim a1 same negative overflow sat-enabled
+262 lim a0 to a1 negative overflow sat-enabled
+263 lim a1 same negative overflow sat-disabled
+264 lim a0 to a1 negative overflow sat-disabled
+265 shfi positive shift -1 mode arithmetic
+266 shfi positive shift 1 mode arithmetic
+267 shfi positive shift -1 mode logic
+268 shfi positive shift 1 mode logic
+269 shfi negative shift -1 mode arithmetic
+270 shfi negative shift 1 mode arithmetic
+271 shfi negative shift -1 mode logic
+272 shfi negative shift 1 mode logic
+273 movsi r0 a0 7FFF shift -1 mode arithmetic
+274 movsi r0 a0 8001 shift 1 mode arithmetic
+275 movsi r0 a0 8001 shift -1 mode logic
+276 movsi r0 a0 7FFF shift 1 mode logic
+277 mac previous product ps1
+278 maa previous product ps2
+279 mpy mac pipeline factor 7FFF gap 0
+280 mpy mov p pipeline factor 7FFF gap 1
+281 br absolute nr flags set
+282 call absolute niu0 flags clear
+283 calla a1l and ret
+284 retd executes one two-cycle delay instruction
+285 rets adjusts sp by 1
+286 bkrep immediate two-word body count 7
+287 bkrep register two-word body count 7
+288 bkrep nested distinct end addresses
+289 mov full accumulator a0 to b0
+290 swap a1 b0
+291 swap a0 b1 and a1 b0
+292 swap b0 to a0 to b1
+293 shfi alias b0 shift -1 mode arithmetic
+294 shfi alias b0 shift 0 mode arithmetic
+295 shfi alias b1 shift 31 mode logic
+296 shfi alias boundary a0 shift -32 mode arithmetic
+297 shfi alias boundary a1 shift -32 mode logic
+298 shfi alias boundary b0 shift 0 mode logic
+299 shfi alias boundary b1 shift 31 mode arithmetic
+300 shfi cross a0 to a1 shift -1 mode arithmetic
+301 shfi cross a0 to b0 shift 1 mode logic
+302 shfc alias b1 shift -36 mode arithmetic
+303 shfc alias b1 shift 0 mode arithmetic
+304 shfc alias a0 shift 1 mode logic
+305 shfc cross a1 to b1 shift -1 mode arithmetic
+306 shfc cross b0 to a0 shift 1 mode logic
+307 rnd a1 below half
+308 rnd a0 exact half
+309 rnd a1 low carry
+310 rnd a0 high carry
+311 rnd a1 negative half
+312 rnd a0 negative low carry
+313 mpy pacr a1 ps3 factor 7FFF gap 2
+314 mpy msu pipeline factor 0001 gap 2
+315 mpy sqra pipeline factor 7FFF gap 0
+316 bkrep three nested levels
+317 bkrep four nested levels
+318 add joint a0 to a1
+319 sub joint a1 to a0
+320 cmp joint a0 to a1
+321 and joint a1 to a0
+322 or joint a0 to a1
+323 xor joint a1 to a0
+324 clr a1 selector
+325 clrr a1 selector
+326 inc a1 selector
+327 dec a1 selector
+328 neg a1 selector
+329 not a1 selector
+330 shl a1 selector
+331 shl4 a1 selector
+332 shr a1 selector
+333 shr4 a1 selector
+334 rol a1 selector
+335 ror a1 selector
+336 copy a0 selector
+337 addh r0 a1 selector
+338 addl r0 a1 selector
+339 subh r0 a1 selector
+340 subl r0 a1 selector
+341 exp r0 a1 selector 5555
+342 cmpu r0 a1 selector 0000
+343 movs r0 a1 selector 0001
+344 movr r0 a1 selector 7FFF
+345 msu r0 a1 selector 8000
+346 mpy msu a1 pipeline factor FFFF gap 1
+347 sqra r0 a1 selector 5555
+348 mpy sqra a1 pipeline factor 0001 gap 0
+349 add immediate a1 zero
+350 add immediate a1 low carry
+351 add immediate a1 positive max
+352 add immediate a1 negative one
+353 add immediate a1 negative min
+354 add immediate a1 alternating
+355 add short immediate a1 00
+356 sub immediate a1 zero
+357 sub immediate a1 low carry
+358 sub immediate a1 positive max
+359 sub immediate a1 negative one
+360 sub immediate a1 negative min
+361 sub immediate a1 alternating
+362 sub short immediate a1 7F
+363 cmp immediate a1 zero
+364 cmp immediate a1 low carry
+365 cmp immediate a1 positive max
+366 cmp immediate a1 negative one
+367 cmp immediate a1 negative min
+368 cmp immediate a1 alternating
+369 cmp short immediate a1 FF
+370 and immediate a1 zero
+371 and immediate a1 low carry
+372 and immediate a1 positive max
+373 and immediate a1 negative one
+374 and immediate a1 negative min
+375 and immediate a1 alternating
+376 and short immediate a1 01
+377 or immediate a1 zero
+378 or immediate a1 low carry
+379 or immediate a1 positive max
+380 or immediate a1 negative one
+381 or immediate a1 negative min
+382 or immediate a1 alternating
+383 or short immediate a1 80
+384 xor immediate a1 zero
+385 xor immediate a1 low carry
+386 xor immediate a1 positive max
+387 xor immediate a1 negative one
+388 xor immediate a1 negative min
+389 xor immediate a1 alternating
+390 xor short immediate a1 00
+391 add register low carry a1 selector
+392 sub register borrow a1 selector
+393 and register mask a1 selector
+394 or register mask a1 selector
+395 xor register mask a1 selector
+396 addh register a1 selector
+397 addl register a1 selector
+398 subh register a1 selector
+399 subl register a1 selector
+400 add indirect a1 r0 no step
+401 sub indirect a1 r0++
+402 cmp indirect a1 r0--
+403 and indirect a1 r0++s
+404 or indirect a1 r0 no step
+405 xor indirect a1 r0++
+406 addh indirect a1 r0--
+407 addl indirect a1 r0++s
+408 subh indirect a1 r0 no step
+409 subl indirect a1 r0++
+410 add direct a1 page
+411 add direct a1 long
+412 sub direct a1 page
+413 sub direct a1 long
+414 cmp direct a1 page
+415 cmp direct a1 long
+416 and direct a1 page
+417 and direct a1 long
+418 or direct a1 page
+419 or direct a1 long
+420 xor direct a1 page
+421 xor direct a1 long
+422 mov r7 relative a1 short positive zero
+423 mov r7 relative a1 short positive max
+424 mov r7 relative a1 short negative one
+425 mov r7 relative a1 short negative min
+426 mov indirect read a1 r4--
+427 rnd a1 positive boundary saturation enabled
+428 rnd lim a0 positive boundary saturation enabled
+429 rnd a1 positive boundary saturation disabled
+430 rnd lim a0 positive boundary saturation disabled
+431 rnd a1 positive extended saturation enabled
+432 rnd lim a0 positive extended saturation enabled
+433 rnd a1 positive extended saturation disabled
+434 rnd lim a0 positive extended saturation disabled
+435 rnd a1 negative boundary saturation enabled
+436 rnd lim a0 negative boundary saturation enabled
+437 rnd a1 negative boundary saturation disabled
+438 rnd lim a0 negative boundary saturation disabled
+439 rnd a1 negative near zero saturation enabled
+440 rnd lim a0 negative near zero saturation enabled
+441 rnd a1 negative near zero saturation disabled
+442 rnd lim a0 negative near zero saturation disabled
+443 mpy long gap mac a0 factor FFFF gap 7
+444 mpy long gap mov p a1 factor 0001 gap 3
+445 mpy long gap pacr a1 factor 0001 gap 4
+446 mpy long gap msu a1 factor 0001 gap 7
+447 mpy long gap sqra a1 factor 7FFF gap 3
+448 mov indirect write a1l r4 no step
+449 macuu unsigned mov p producer a0 consumer a1 ps1 factor 7FFF gap 5
+450 macuu unsigned mac producer a0 consumer a1 ps1 factor 8000 gap 0
+451 macuu unsigned pacr producer a0 consumer a1 ps1 factor 8000 gap 2
+452 macuu unsigned msu producer a0 consumer a1 ps1 factor 8000 gap 5
+453 macuu unsigned sqra producer a0 consumer a1 ps1 factor FFFF gap 0
+454 signed product chain a1-a0-a1-a0 ps1 values FFFF-AAAA-5555-FFFF gaps 1-2-3-4
+455 unsigned transition product chain a1-a0-a1-a0 ps1 values FFFF-AAAA-5555-FFFF gaps 5-1-4-7
+456 mpy register matrix y0 r4 a0 value 0001
+457 mpysu register matrix y0 r4 a0 value 8000
+458 mac register matrix y0 r5 a0 value 0001
+459 macus register matrix y0 r5 a0 value 8000
+460 maa register matrix y0 r7 a0 value 0001
+461 macuu register matrix y0 r7 a0 value 8000
+462 macsu register matrix y0 y0 a0 value 0001
+463 maasu register matrix y0 y0 a0 value 8000
+464 mpy y0 indirect r4 no step a1 memory 0001 ps0
+465 mpysu y0 indirect r4 no step a1 memory 8001 ps3
+466 mac y0 indirect r4++ a1 memory 0001 ps0
+467 macus y0 indirect r4++ a1 memory 8001 ps3
+468 maa y0 indirect r4-- a1 memory 0001 ps0
+469 macuu y0 indirect r4-- a1 memory 8001 ps3
+470 macsu y0 indirect r4++s a1 memory 0001 ps0
+471 maasu y0 indirect r4++s a1 memory 8001 ps3
+472 mpy dual indirect r5-- r1 no step a1
+473 mpysu dual indirect r5-- r1++ a1
+474 mac dual indirect r5-- r1-- a1
+475 macus dual indirect r5-- r1++s a1
+476 maa dual indirect r5++s r1 no step a1
+477 macuu dual indirect r5++s r1++ a1
+478 macsu dual indirect r5++s r1-- a1
+479 maasu dual indirect r5++s r1++s a1
+480 mpy long immediate r0 no step a0 memory 0001 immediate 8000
+481 mpysu long immediate r0 no step a0 memory 8001 immediate FFFF
+482 mac long immediate r0++ a0 memory 0001 immediate 8000
+483 macus long immediate r0++ a0 memory 8001 immediate FFFF
+484 maa long immediate r0-- a0 memory 0001 immediate 8000
+485 macuu long immediate r0-- a0 memory 8001 immediate FFFF
+486 macsu long immediate r0++s a0 memory 0001 immediate 8000
+487 maasu long immediate r0++s a0 memory 8001 immediate FFFF
+488 mpy page direct 00 a0 value 00FF
+489 mac page direct 55 a0 value 55AA
+490 maa page direct AA a0 value AA55
+491 macsu page direct FF a0 value FF00
+492 ALM register or source cfgi a0
+493 ALM register and source cfgj a0
+494 ALM register xor source a0l a0
+495 ALM register add source a1l a0
+496 ALM register tst0 source r2 a0
+497 ALM register tst1 source r3 a0
+498 ALM register cmp source lc a0
+499 ALM register sub source sv a0
+500 ALM register msu source r0 a1
+501 ALM register addh source r1 a1
+502 ALM register addl source r2 a1
+503 ALM register subh source r3 a1
+504 ALM register subl source r4 a1
+505 ALM register sqr source r5 a1
+506 ALM register sqra source r7 a1
+507 ALM register cmpu source y0 a1
+508 ALM indirect or r1 modifier0 a1
+509 ALM indirect and r1 modifier1 a1
+510 ALM indirect xor r1 modifier2 a1
+511 ALM indirect add r1 modifier3 a1
+512 ALM indirect tst0 r2 modifier0 a1
+513 ALM indirect tst1 r2 modifier1 a1
+514 ALM indirect cmp r2 modifier2 a1
+515 ALM indirect sub r2 modifier3 a1
+516 ALM indirect msu r3 modifier0 a1
+517 ALM indirect addh r3 modifier1 a1
+518 ALM indirect addl r3 modifier2 a1
+519 ALM indirect subh r3 modifier3 a1
+520 ALM indirect subl r4 modifier0 a1
+521 ALM indirect sqr r4 modifier1 a1
+522 ALM indirect sqra r4 modifier2 a1
+523 ALM indirect cmpu r4 modifier3 a1
+524 ALM direct or offset00 a1
+525 ALM direct and offset7F a1
+526 ALM direct xor offset80 a1
+527 ALM direct add offsetFF a1
+528 ALM direct tst0 offset00 a0
+529 ALM direct tst1 offset7F a0
+530 ALM direct cmp offset80 a0
+531 ALM direct sub offsetFF a0
+532 ALM direct msu offset00 a1
+533 ALM direct addh offset7F a1
+534 ALM direct addl offset80 a1
+535 ALM direct subh offsetFF a1
+536 ALM direct subl offset00 a0
+537 ALM direct sqr offset7F a0
+538 ALM direct sqra offset80 a0
+539 ALM direct cmpu offsetFF a0
+540 set ALB register lc immediate 8001
+541 rst ALB register lc immediate FFFF
+542 chng ALB register sv immediate 8001
+543 addv ALB register sv immediate FFFF
+544 tst0 ALB register r0 immediate 8001
+545 tst1 ALB register r0 immediate FFFF
+546 cmpv ALB register r1 immediate 8001
+547 subv ALB register r1 immediate FFFF
+548 set ALB indirect r3-- immediate FFFF
+549 rst ALB indirect r3++s immediate 0000
+550 chng ALB indirect r3++s immediate 8001
+551 addv ALB indirect r3++s immediate FFFF
+552 tst0 ALB indirect r4 no step immediate 0000
+553 tst1 ALB indirect r4 no step immediate 8001
+554 cmpv ALB indirect r4 no step immediate FFFF
+555 subv ALB indirect r4++ immediate 0000
+556 set ALB page direct 80 initial 433C immediate 8001
+557 rst ALB page direct 80 initial 433C immediate FFFF
+558 chng ALB page direct FF initial 3C3C immediate 8001
+559 addv ALB page direct FF initial 3C3C immediate FFFF
+560 tst0 ALB page direct 00 initial C33C immediate 8001
+561 tst1 ALB page direct 00 initial C33C immediate FFFF
+562 cmpv ALB page direct 7F initial BC3C immediate 8001
+563 subv ALB page direct 7F initial BC3C immediate FFFF
+564 mov long absolute store a1l address D600 value 0000
+565 mov r7 relative store a0l short positive zero value 8001
+566 mov r7 relative store a0l short positive max value FFFF
+567 mov r7 relative store a1l short negative one value 0000
+568 mov r7 relative store a1l short negative min value 8001
+569 mov r7 relative store a1l long positive value FFFF
+570 mov r7 relative store a0l long negative value 0000
+571 add r7 relative a1 short positive zero
+572 add r7 relative a0 short positive max
+573 add r7 relative a1 short negative one
+574 add r7 relative a0 short negative min
+575 add r7 relative a1 long positive
+576 add r7 relative a0 long negative
+577 sub r7 relative a1 short positive zero
+578 sub r7 relative a0 short positive max
+579 sub r7 relative a1 short negative one
+580 sub r7 relative a0 short negative min
+581 sub r7 relative a1 long positive
+582 sub r7 relative a0 long negative
+583 cmp r7 relative a1 short positive zero
+584 cmp r7 relative a0 short positive max
+585 cmp r7 relative a1 short negative one
+586 cmp r7 relative a0 short negative min
+587 cmp r7 relative a1 long positive
+588 cmp r7 relative a0 long negative
+589 and r7 relative a1 short positive zero
+590 and r7 relative a0 short positive max
+591 and r7 relative a1 short negative one
+592 and r7 relative a0 short negative min
+593 and r7 relative a1 long positive
+594 and r7 relative a0 long negative
+595 or r7 relative a1 short positive zero
+596 or r7 relative a0 short positive max
+597 or r7 relative a1 short negative one
+598 or r7 relative a0 short negative min
+599 or r7 relative a1 long positive
+600 or r7 relative a0 long negative
+601 xor r7 relative a1 short positive zero
+602 xor r7 relative a0 short positive max
+603 xor r7 relative a1 short negative one
+604 xor r7 relative a0 short negative min
+605 xor r7 relative a1 long positive
+606 xor r7 relative a0 long negative
+607 msu long immediate r3++s a0 memory 8001 immediate FFFF
+608 msu dual indirect r5 no step r2 no step a0
+609 tstb indirect r1++ bit 8
+610 tstb page direct 7F bit 14
+611 shr modb b1 value 8001
+612 shr4 modb b0 value 0001
+613 shl modb b0 value 8001
+614 shl4 modb b1 value 0001
+615 ror modb b1 value 8001
+616 rol modb b0 value 0001
+617 clr modb b0 value 8001
+618 exp indirect r1++s a0 value 0000
+619 exp b1 a1 value 0001
+620 exp indirect to sv r1++s value 7FFF
+621 exp register to sv r7 value 8000
+622 exp b1 to sv value FFFF
+623 mov register a1l to b1 value 8001
+624 mov indirect r4 no step to b0 value 0001
+625 mov page direct 00 to sv value 8001
+626 mov sv to page direct 00 value FFFF
+627 mov long immediate b0 value 8000
+628 mov signed short sv value 80
+629 mov stack top to r5
+630 movs indirect r1-- to a0 value 0001 shift -1 mode arithmetic
+631 movs indirect r1++s to a0 value 8001 shift 1 mode logic
+632 movs page direct 00 to a0 value 0001 shift -1 mode arithmetic
+633 movs page direct 7F to a0 value 8001 shift 1 mode logic
+634 movr indirect r4++s to a0 value 8001
+635 load page boundary 00
+636 load modi boundary 000
+637 load modi boundary 0FF
+638 load modi boundary 1FF
+639 load modj boundary 000
+640 load modj boundary 0FF
+641 load modj boundary 1FF
+642 load stepi boundary 3F
+643 load stepj boundary 40
+644 banke none
+645 banke r4
+646 banke cfgi-r1-r0
+647 mov b1l dvm to a1
+648 mov immediate icr value 00
+649 mov r1 icr
+650 mov mixp to r0
+651 cntx restore shadows and swaps accumulators
+652 eint sets ie
+653 dint clears ie
+654 eint then dint clears ie
+655 dint then eint sets ie
+656 break exits current block repeat
+657 reti false falls through
+658 reti returns and enables interrupts
+659 retid executes delayed instructions and returns
+660 reti context switches and returns
+661 reti context false falls through
+662 movp a0 to st0
+663 movp r4 step1 to r1 step3
+664 movd r0 step2 to r5 step0
+665 mov short immediate ext3 value 00
+666 trap enters vector and reti returns
+667 mov a1l to indirect r0
+668 push r0
+669 push r1
+670 push r2
+671 push r3
+672 push r4
+673 push r5
+674 push rb
+675 push y0
+676 push st0
+677 push st1
+678 push st2
+679 push cfgi
+680 push cfgj
+681 push b0h
+682 push b1h
+683 push b0l
+684 push b1l
+685 push a0l
+686 push a1l
+687 push a0h
+688 push a1h
+689 push lc
+690 push sv
+691 pop r0
+692 pop r1
+693 pop r2
+694 pop r3
+695 pop r4
+696 pop r5
+697 pop rb
+698 pop y0
+699 pop st0
+700 pop st1
+701 pop st2
+702 pop p
+703 pop cfgi
+704 pop cfgj
+705 pop b0h
+706 pop b1h
+707 pop b0l
+708 pop b1l
+709 pop ext0
+710 pop ext1
+711 pop ext2
+712 pop ext3
+713 pop a0
+714 pop a1
+715 pop a0l
+716 pop a1l
+717 pop a0h
+718 pop a1h
+719 pop lc
+720 pop sv
+721 mov register matrix r1 to a1
+722 callr nr flags z
+723 ret nr flags m
+724 reti nr flags n
+725 modb clr b0 nr flags v
+726 shfc a0 a0 always flags c
+727 brr always single flag z
+728 brr always single flag m
+729 brr always single flag n
+730 brr always single flag v
+731 brr always single flag c
+732 brr always single flag e
+733 brr always single flag l
+734 brr always single flag r
+735 brr always single flag iu0
+736 brr always single flag iu1
+737 shfc a0 a0 eq flags v
+738 brr eq single flag z
+739 brr eq single flag m
+740 brr eq single flag n
+741 brr eq single flag v
+742 brr eq single flag c
+743 brr eq single flag e
+744 brr eq single flag l
+745 brr eq single flag r
+746 brr eq single flag iu0
+747 brr eq single flag iu1
+748 shfc a0 a0 neq flags n
+749 brr neq single flag z
+750 brr neq single flag m
+751 brr neq single flag n
+752 brr neq single flag v
+753 brr neq single flag c
+754 brr neq single flag e
+755 brr neq single flag l
+756 brr neq single flag r
+757 brr neq single flag iu0
+758 brr neq single flag iu1
+759 shfc a0 a0 gt flags m
+760 brr gt single flag z
+761 brr gt single flag m
+762 brr gt single flag n
+763 brr gt single flag v
+764 brr gt single flag c
+765 brr gt single flag e
+766 brr gt single flag l
+767 brr gt single flag r
+768 brr gt single flag iu0
+769 brr gt single flag iu1
+770 shfc a0 a0 ge flags z
+771 brr ge single flag z
+772 brr ge single flag m
+773 brr ge single flag n
+774 brr ge single flag v
+775 brr ge single flag c
+776 brr ge single flag e
+777 brr ge single flag l
+778 brr ge single flag r
+779 brr ge single flag iu0
+780 brr ge single flag iu1
+781 shfc a0 a0 lt flags set
+782 brr lt single flag z
+783 brr lt single flag m
+784 brr lt single flag n
+785 brr lt single flag v
+786 brr lt single flag c
+787 brr lt single flag e
+788 brr lt single flag l
+789 brr lt single flag r
+790 brr lt single flag iu0
+791 brr lt single flag iu1
+792 shfc a0 a0 le flags clear
+793 brr le single flag z
+794 brr le single flag m
+795 brr le single flag n
+796 brr le single flag v
+797 brr le single flag c
+798 brr le single flag e
+799 brr le single flag l
+800 brr le single flag r
+801 brr le single flag iu0
+802 brr le single flag iu1
+803 shfc a0 a0 nn flags iu1
+804 brr nn single flag z
+805 brr nn single flag m
+806 brr nn single flag n
+807 brr nn single flag v
+808 brr nn single flag c
+809 brr nn single flag e
+810 brr nn single flag l
+811 brr nn single flag r
+812 brr nn single flag iu0
+813 brr nn single flag iu1
+814 shfc a0 a0 c flags iu0
+815 brr c single flag z
+816 brr c single flag m
+817 brr c single flag n
+818 brr c single flag v
+819 brr c single flag c
+820 brr c single flag e
+821 brr c single flag l
+822 brr c single flag r
+823 brr c single flag iu0
+824 brr c single flag iu1
+825 shfc a0 a0 v flags r
+826 brr v single flag z
+827 brr v single flag m
+828 brr v single flag n
+829 brr v single flag v
+830 brr v single flag c
+831 brr v single flag e
+832 brr v single flag l
+833 brr v single flag r
+834 brr v single flag iu0
+835 brr v single flag iu1
+836 shfc a0 a0 e flags l
+837 brr e single flag z
+838 brr e single flag m
+839 brr e single flag n
+840 brr e single flag v
+841 brr e single flag c
+842 brr e single flag e
+843 brr e single flag l
+844 brr e single flag r
+845 brr e single flag iu0
+846 brr e single flag iu1
+847 shfc a0 a0 l flags e
+848 brr l single flag z
+849 brr l single flag m
+850 brr l single flag n
+851 brr l single flag v
+852 brr l single flag c
+853 brr l single flag e
+854 brr l single flag l
+855 brr l single flag r
+856 brr l single flag iu0
+857 brr l single flag iu1
+858 shfc a0 a0 nr flags c
+859 brr nr single flag z
+860 brr nr single flag m
+861 brr nr single flag n
+862 brr nr single flag v
+863 brr nr single flag c
+864 brr nr single flag e
+865 brr nr single flag l
+866 brr nr single flag r
+867 brr nr single flag iu0
+868 brr nr single flag iu1
+869 shfc a0 a0 niu0 flags v
+870 brr niu0 single flag z
+871 brr niu0 single flag m
+872 brr niu0 single flag n
+873 brr niu0 single flag v
+874 brr niu0 single flag c
+875 brr niu0 single flag e
+876 brr niu0 single flag l
+877 brr niu0 single flag r
+878 brr niu0 single flag iu0
+879 brr niu0 single flag iu1
+880 shfc a0 a0 iu0 flags n
+881 brr iu0 single flag z
+882 brr iu0 single flag m
+883 brr iu0 single flag n
+884 brr iu0 single flag v
+885 brr iu0 single flag c
+886 brr iu0 single flag e
+887 brr iu0 single flag l
+888 brr iu0 single flag r
+889 brr iu0 single flag iu0
+890 brr iu0 single flag iu1
+891 shfc a0 a0 iu1 flags m
+892 brr iu1 single flag z
+893 brr iu1 single flag m
+894 brr iu1 single flag n
+895 brr iu1 single flag v
+896 brr iu1 single flag c
+897 brr iu1 single flag e
+898 brr iu1 single flag l
+899 brr iu1 single flag r
+900 brr iu1 single flag iu0
+901 brr iu1 single flag iu1
+902 mov long immediate to r2
+903 mov y0 to page direct
+904 mov page direct to r0 word
+905 mov page direct to full b1
+906 mov page direct to half b1l
+907 mov page direct to a1h eu
+908 movs page direct to b0
+909 movr register matrix cfgj to a0
+910 movs register matrix b0h to a0
+911 bkrep register count FFFF
+912 bkrep immediate count 00FF
+913 load ps 1 then mpy
+914 cmp long immediate after mov r0 a1l 6740

@@ -142,6 +142,37 @@ Capture them again after each change of a corpus:
 It runs the test twice and stores the results only when both runs agree.
 Take the results only from a phone, never from an emulator.
 
+## DSP tests
+
+The `dsp-*` tests measure the DSP of the PMB7850, an OakDSPCore with the Mask ROM 1203.
+They use the boot commands of the ROM to read and write the DSP memory, and load small DSP programs for the rest.
+
+| Test | Contents |
+|---|---|
+| `dsp-rom-dump` | Prints the program ROM and the data ROM, see `rom/dsp/README.md` |
+| `dsp-memory` | Memory map, fixed words, what a DSP reset keeps |
+| `dsp-mcs` | Flags, semaphores and interrupts between the MCU and the DSP |
+| `dsp-interrupts` | Priority, nesting, context switch, `rep` and `bkrep` |
+| `dsp-instructions` | 915 instruction forms with the results of the phone |
+| `dsp-clock` | Core clock, stop and wake-up of the core |
+| `dsp-timer` | Both timers |
+| `dsp-xbiu` | Access of the DSP to the MCU bus |
+| `dsp-cipher` | A5/1 and A5/2 with published vectors |
+| `dsp-acs` | Add-compare-select unit for Viterbi algorithms |
+| `dsp-modulator` | Speed and interrupt position of the modulator |
+| `dsp-baseband` | Receiver buffers and the events of the GSM timer |
+| `dsp-i2s` | Audio output buffers |
+| `dsp-voice` | Voice input samples |
+
+`dsp-baseband` never switches an output of the GSM timer to the RF part.
+
+After a change of a DSP program run `unit/dsp/build_images.pl`. It needs `teak-assembler` and the `bsp` repository next to this one.
+After a change of the instruction cases capture the results again. The script stores them only when two runs agree:
+
+```sh
+./unit/dsp/capture.sh /dev/ttyUSB0
+```
+
 ## External watchdog
 
 The C60 D0950 requires alternating WDOG edges. The first rising edge starts
