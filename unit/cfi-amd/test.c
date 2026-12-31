@@ -89,14 +89,20 @@ static void test_exits(void) {
 	}
 }
 
-static void test_secsi(void) {
+static void test_secsi(const struct amd_flash *flash) {
 	test_category("SecSi sector");
 	amd_send_command(AMD_CMD_ENTER_SECSI);
 	bool is_secsi_visible = !is_array_visible();
+	uint16_t secsi[AMD_SAMPLE_WORDS];
+	amd_read_words(FLASH_BASE, secsi, AMD_SAMPLE_WORDS);
+	bool is_in_next_sector = amd_has_words(FLASH_BASE + flash->sector_size, secsi, AMD_SAMPLE_WORDS);
+	bool is_in_last_sector = amd_has_words(FLASH_END - flash->sector_size, secsi, AMD_SAMPLE_WORDS);
 	amd_reset();
 	bool is_kept = !is_array_visible();
 	amd_send_command(AMD_CMD_EXIT);
 	FLASH_WORD(FLASH_BASE) = AMD_CMD_EXIT_CONFIRM;
+	test_check("the next sector shows the SecSi sector too", is_in_next_sector);
+	test_check("the last sector shows the SecSi sector too", is_in_last_sector);
 	if (is_secsi_visible) {
 		test_check("a reset does not leave the SecSi sector", is_kept);
 	} else {
@@ -118,6 +124,6 @@ int main(void) {
 	test_autoselect_words();
 	test_ignored_commands();
 	test_exits();
-	test_secsi();
+	test_secsi(&flash);
 	return test_finish();
 }
