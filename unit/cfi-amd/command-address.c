@@ -1,6 +1,8 @@
 #include "amd.h"
+#include "printf.h"
 
 #define ADDRESS_BITS 15
+#define UNSPECIFIED_ADDRESS_BIT BIT(11)
 
 enum command_cycle {
 	CYCLE_UNLOCK_1,
@@ -54,13 +56,20 @@ static uint16_t find_compared_query_bits(void) {
 	return compared;
 }
 
+// The datasheet leaves only the bits above A11 as "don't care", but the chip ignores A11 too.
+static void check_compared_bits(const char *name, enum command_cycle cycle) {
+	uint16_t compared = find_compared_bits(cycle);
+	printf("# compared bits %04X\n", compared);
+	test_eq_u32(name, 0x07FF, compared & ~UNSPECIFIED_ADDRESS_BIT);
+}
+
 static void test_addresses(void) {
 	test_category("Address of a command");
 	test_check("the CFI query works at 55", is_query_accepted(AMD_QUERY_ADDRESS));
 	test_eq_u32("compared bits of the CFI query", 0x00FF, find_compared_query_bits());
-	test_eq_u32("compared bits of the first unlock cycle", 0x07FF, find_compared_bits(CYCLE_UNLOCK_1));
-	test_eq_u32("compared bits of the second unlock cycle", 0x07FF, find_compared_bits(CYCLE_UNLOCK_2));
-	test_eq_u32("compared bits of the command cycle", 0x07FF, find_compared_bits(CYCLE_COMMAND));
+	check_compared_bits("compared bits of the first unlock cycle", CYCLE_UNLOCK_1);
+	check_compared_bits("compared bits of the second unlock cycle", CYCLE_UNLOCK_2);
+	check_compared_bits("compared bits of the command cycle", CYCLE_COMMAND);
 }
 
 static bool is_byte_autoselect_accepted(uint16_t second_byte) {
