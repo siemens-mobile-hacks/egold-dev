@@ -5,6 +5,11 @@
 #define NOT_A_COMMAND 0x00
 #define WRONG_UNLOCK_1_ADDRESS 0x554
 
+static const uint16_t AUTOSELECT_WORDS[] = {
+	0x0001, 0x227E, 0x0000, 0x0098, 0x0001, 0x0000, 0x0000, 0x0000,
+	0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x2212, 0x2200,
+};
+
 static uint16_t array[AMD_SAMPLE_WORDS];
 
 static bool is_array_visible(void) {
@@ -31,6 +36,19 @@ static void test_modes(const struct amd_flash *flash) {
 	test_check("autoselect accepts the CFI query", amd_is_query_visible());
 	amd_reset();
 	test_check("one reset leaves the query of autoselect", is_array_visible());
+}
+
+static void test_autoselect_words(void) {
+	static const uint16_t IGNORED_ADDRESS_LINES[] = { 0, BIT(4), BIT(5), BIT(7) };
+
+	test_category("Autoselect words");
+	amd_send_command(AMD_CMD_AUTOSELECT);
+	for (uint16_t i = 0; i < ARRAY_SIZE(IGNORED_ADDRESS_LINES); i++) {
+		uint32_t address = FLASH_BASE + IGNORED_ADDRESS_LINES[i] * 2;
+		printf("# address %08lX\n", address);
+		test_check("the 16 words are visible", amd_has_words(address, AUTOSELECT_WORDS, ARRAY_SIZE(AUTOSELECT_WORDS)));
+	}
+	amd_reset();
 }
 
 static void test_ignored_commands(void) {
@@ -97,6 +115,7 @@ int main(void) {
 		return test_finish();
 
 	test_modes(&flash);
+	test_autoselect_words();
 	test_ignored_commands();
 	test_exits();
 	test_secsi();
