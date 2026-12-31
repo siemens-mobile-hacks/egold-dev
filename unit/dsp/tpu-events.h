@@ -14,6 +14,9 @@ enum tpu_event_code {
 	TPU_EVENT_WINDOW_OFF = 6,
 	TPU_EVENT_TXON = 7,
 	TPU_EVENT_TXOFF = 8,
+	// The events 9-12 raise interrupts of the MCU.
+	TPU_EVENT_GP0 = 9,
+	TPU_EVENT_GP3 = 12,
 	TPU_EVENT_DSP14 = 14,
 	TPU_EVENT_DSP15 = 15,
 };

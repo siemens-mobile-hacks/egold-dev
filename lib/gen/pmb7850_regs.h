@@ -56,11 +56,17 @@
 #define	ASC1_TBUF_IRQ		IRQ_ITC(59)
 #define	CAPCOM2_T0_IRQ		IRQ_ITC(61)
 #define	CAPCOM2_T1_IRQ		IRQ_ITC(62)
+#define	TPU_INT0_IRQ		IRQ_ITC(64)
+#define	TPU_INT1_IRQ		IRQ_ITC(65)
+#define	TPU_INT_GP0_IRQ		IRQ_ITC(66)
+#define	TPU_INT_GP1_IRQ		IRQ_ITC(67)
 #define	SIM_OK_IRQ			IRQ_ITC(68)
 #define	SIM_ERR_IRQ			IRQ_ITC(69)
 #define	ASC0_TBUF_IRQ		IRQ_ITC(71)
 #define	ASC0_ABSTART_IRQ	IRQ_ITC(72)
 #define	PEC_EOP_IRQ			IRQ_ITC(76)
+#define	TPU_INT_GP2_IRQ		IRQ_ITC(77)
+#define	TPU_INT_GP3_IRQ		IRQ_ITC(78)
 #define	I2C_IRQ				IRQ_ITC(80)
 #define	ASC0_ABDET_IRQ		IRQ_ITC(82)
 
@@ -1569,10 +1575,37 @@
 #define	TPU_ID_NUMBER			GENMASK(15, 8)
 #define	TPU_ID_NUMBER_SHIFT		8
 
+/* Timer correction */
+#define	TPU_TCOR				MMIO16(0xE020)
+#define	TPU_TCOR_TCOR			GENMASK(14, 0)							 // Correction value
+#define	TPU_TCOR_TCOR_SHIFT		0
+#define	TPU_TCOR_CTRL			BIT(15)									 // Correction control
+
 /* Timer overflow value */
 #define	TPU_TOVF				MMIO16(0xE022)
 #define	TPU_TOVF_TOVF			GENMASK(14, 0)							 // Overflow value
 #define	TPU_TOVF_TOVF_SHIFT		0
+
+/* Timer interrupt 1 */
+#define	TPU_TINT1				MMIO16(0xE024)
+#define	TPU_TINT1_TINT			GENMASK(14, 0)							 // Counter value of the interrupt
+#define	TPU_TINT1_TINT_SHIFT	0
+
+/* Timer interrupt 2 */
+#define	TPU_TINT2				MMIO16(0xE026)
+#define	TPU_TINT2_TINT			GENMASK(14, 0)							 // Counter value of the interrupt
+#define	TPU_TINT2_TINT_SHIFT	0
+
+/* Timer offset */
+#define	TPU_TOFFSET				MMIO16(0xE030)
+#define	TPU_TOFFSET_TCOFF		GENMASK(14, 0)							 // Offset value
+#define	TPU_TOFFSET_TCOFF_SHIFT	0
+#define	TPU_TOFFSET_CTRL		BIT(15)									 // Take the offset over after the next counter overflow instead of at once
+
+/* Frame skip */
+#define	TPU_TFSKIP				MMIO16(0xE032)
+#define	TPU_TFSKIP_SKIPN		BIT(0)									 // Skip the next counter reset
+#define	TPU_TFSKIP_SKIPC		BIT(1)									 // Skip the current counter reset
 
 /* Counter latch */
 #define	TPU_TCLT				MMIO16(0xE034)
@@ -1599,6 +1632,14 @@
 #define	TPU_TPARA				MMIO16(0xE060)
 #define	TPU_TPARA_TINI			BIT(0)									 // Timer initialization
 #define	TPU_TPARA_FDIS			BIT(1)									 // Fade-out unit disable
+
+/* Fade-out 1 */
+#define	TPU_TFADE1				MMIO16(0xE062)
+
+/* Fade-out 2 */
+#define	TPU_TFADE2				MMIO16(0xE064)
+#define	TPU_TFADE2_TFADE		GENMASK(7, 0)							 // Fade-out value
+#define	TPU_TFADE2_TFADE_SHIFT	0
 
 
 // I2C
