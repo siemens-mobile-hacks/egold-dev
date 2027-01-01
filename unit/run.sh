@@ -6,7 +6,7 @@ name="${1:?Usage: unit/run.sh TEST [boot options]}"
 shift
 loader=ramloader
 case "$name" in
-	wdt-internal|wdt-reset|trace|cpu-protected)
+	dsp-chip-reset|wdt-internal|wdt-reset|trace|cpu-protected)
 		loader=ramloader-watchdog
 		;;
 esac

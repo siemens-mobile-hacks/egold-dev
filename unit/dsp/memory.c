@@ -2,6 +2,7 @@
 #include "test.h"
 
 #define RESET_VECTOR_WORDS 2
+#define CIPHER_RAM_WINDOW 0x100
 
 struct word_case {
 	const char *name;
@@ -29,6 +30,17 @@ static void test_ram(void) {
 		uint16_t value = 0;
 		dsp_hw_read(WORD_CASES[i].read, WORD_CASES[i].address, &value, 1);
 		test_eq_u32(WORD_CASES[i].name, 0x5A00 + i, value);
+	}
+}
+
+static void test_repeated_ram(void) {
+	test_category("The cipher RAM repeats in its window");
+	for (uint16_t offset = TEAK_CIPHER_RAM_SIZE; offset < CIPHER_RAM_WINDOW; offset += TEAK_CIPHER_RAM_SIZE) {
+		uint16_t address = TEAK_CIPHER_RAM_BASE + offset;
+		dsp_hw_write_data(TEAK_CIPHER_RAM_BASE, 0x5);
+		test_eq_u32("a repeated word is readable", 0x5, dsp_hw_read_data(address));
+		dsp_hw_write_data(address, 0xA);
+		test_eq_u32("a repeated word is writable", 0xA, dsp_hw_read_data(TEAK_CIPHER_RAM_BASE));
 	}
 }
 
@@ -96,6 +108,7 @@ int main(void) {
 	test_reset_values();
 	test_reset_vector();
 	test_ram();
+	test_repeated_ram();
 	test_shared_ram();
 	test_transfers();
 	return test_finish();

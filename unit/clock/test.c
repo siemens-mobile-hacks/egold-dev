@@ -71,6 +71,13 @@ int main(void) {
 	test_check("the core divider slows the core down 2 times", has_ratio(core.loop_ticks, base.loop_ticks, 2, 1));
 	test_check("the core divider does not change the ASC0", has_ratio(core.characters_us, base.characters_us, 1, 1));
 
+	struct rates modules = measure_with(&CGU_CORE_CLK, CGU_CORE_CLK_MODULE_CLK, CGU_CORE_CLK_MODULE_CLK_DIV2);
+	print_rates("module clock / 2", &modules);
+	test_check("the module clock slows T6 down 2 times", has_ratio(modules.loop_ticks, base.loop_ticks, 1, 2));
+	test_check("the module clock slows T3 down too", has_ratio(modules.watchdog_ticks, modules.loop_ticks,
+		STOPWATCH_DIVIDER, WDT_TIMER_DIVIDER));
+	test_check("the module clock slows the ASC0 down too", has_ratio(modules.characters_us, base.characters_us, 1, 1));
+
 	struct rates serial = measure_with(&CGU_MOD_CLK, CGU_MOD_CLK_ASC0, CGU_MOD_CLK_ASC0_DIV2);
 	print_rates("ASC0 clock / 2", &serial);
 	test_check("the ASC0 divider slows the ASC0 down 2 times", has_ratio(serial.characters_us, base.characters_us, 2, 1));

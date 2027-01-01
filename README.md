@@ -154,14 +154,16 @@ They use the boot commands of the ROM to read and write the DSP memory, and load
 | `dsp-mcs` | Flags, semaphores and interrupts between the MCU and the DSP |
 | `dsp-interrupts` | Priority, nesting, context switch, `rep` and `bkrep` |
 | `dsp-instructions` | 915 instruction forms with the results of the phone |
-| `dsp-clock` | Core clock, stop and wake-up of the core |
+| `dsp-clock` | Clock sources and dividers, stop and wake-up of the core, work while the MCU does not read a flag |
+| `dsp-chip-reset` | What a reset of the whole chip clears in the DSP, uses the internal watchdog |
 | `dsp-timer` | Both timers |
-| `dsp-xbiu` | Access of the DSP to the MCU bus |
+| `dsp-xbiu` | Access of the DSP to the MCU bus and the time of a transfer |
 | `dsp-cipher` | A5/1 and A5/2 with published vectors |
 | `dsp-acs` | Add-compare-select unit for Viterbi algorithms |
 | `dsp-modulator` | Speed and interrupt position of the modulator |
 | `dsp-baseband` | Receiver buffers and the events of the GSM timer |
-| `dsp-i2s` | Audio output buffers |
+| `dsp-i2s` | Audio output: buffers, sample rates and the order of the channels |
+| `dsp-i2s-format` | Frame format on the I2S pins. Only for a phone: the emulator moves whole samples and never changes these pins |
 | `dsp-voice` | Voice input samples |
 
 `dsp-baseband` never switches an output of the GSM timer to the RF part.

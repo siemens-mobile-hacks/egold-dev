@@ -15,7 +15,7 @@ my $max_jobs = 4;
 my ($assembler, $disassembler) = find_teak_tools();
 my $temp_dir = tempdir("egold-dsp-XXXXXX", TMPDIR => 1, CLEANUP => 1);
 
-build_program($_) for qw(acs clock idle interrupts);
+build_program($_) for qw(acs clock flags idle interrupts xbiu);
 build_instructions();
 
 sub read_file {

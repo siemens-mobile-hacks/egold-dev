@@ -177,6 +177,15 @@ static void test_clock(void) {
 	check_serial_time("the half divider halves the time", 8, 32, 64);
 	check_serial_time("BITS sets the length of a word", 16, 32, 64);
 	check_serial_time("LEN sets the number of the words", 16, 64, 16);
+
+	// T6 runs from the same module clock, so the time does not change for it.
+	uint16_t saved = CGU_CORE_CLK;
+	uint32_t base = measure_serial_us(16, 64, 16);
+	CGU_CORE_CLK = saved & ~CGU_CORE_CLK_MODULE_CLK;
+	uint32_t time = measure_serial_us(16, 64, 16);
+	CGU_CORE_CLK = saved;
+	test_delay_us(1000);
+	test_check("the module clock drives the I2C", test_in_range(time, base - base / 50, base + base / 50));
 }
 
 static uint16_t capture_serial(const struct serial_case *item) {

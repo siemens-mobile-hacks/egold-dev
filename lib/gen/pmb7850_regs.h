@@ -5,6 +5,9 @@
 // GPIO numbers
 #define	GPIO_P3_10	3626
 #define	GPIO_P4_1	3649
+#define	GPIO_P4_5	3653
+#define	GPIO_P4_6	3654
+#define	GPIO_P4_7	3655
 #define	GPIO_P6_12	3692
 #define	GPIO_P6_13	3693
 #define	GPIO_P7_3	3715
@@ -1169,6 +1172,12 @@
 /* Port P3 function selection, bit 1 */
 #define	PORT_P3ALT1				MMIO16(0xF126)
 
+/* Port P4 function selection, bit 0 */
+#define	PORT_P4ALT0				MMIO16(0xF128)
+
+/* Port P4 function selection, bit 1 */
+#define	PORT_P4ALT1				MMIO16(0xF12A)
+
 /* Port P6 function selection, bit 0 */
 #define	PORT_P6ALT0				MMIO16(0xF12C)
 
@@ -1839,54 +1848,57 @@
 // CGU
 // Clock generation unit
 /* Module identification */
-#define	CGU_ID						MMIO16(0xEFC8)
-#define	CGU_ID_REV					GENMASK(7, 0)
-#define	CGU_ID_REV_SHIFT			0
-#define	CGU_ID_NUMBER				GENMASK(15, 8)
-#define	CGU_ID_NUMBER_SHIFT			8
+#define	CGU_ID							MMIO16(0xEFC8)
+#define	CGU_ID_REV						GENMASK(7, 0)
+#define	CGU_ID_REV_SHIFT				0
+#define	CGU_ID_NUMBER					GENMASK(15, 8)
+#define	CGU_ID_NUMBER_SHIFT				8
 
 /* Core clock */
-#define	CGU_CORE_CLK				MMIO16(0xEFD0)
-#define	CGU_CORE_CLK_PLL_ENABLE		BIT(0)			 // Enable the PLL
-#define	CGU_CORE_CLK_DSP_PLL		BIT(1)			 // Clock the DSP from the PLL
-#define	CGU_CORE_CLK_DIV			GENMASK(10, 8)	 // Divider
-#define	CGU_CORE_CLK_DIV_SHIFT		8
-#define	CGU_CORE_CLK_DIV_DIV1		0x0
-#define	CGU_CORE_CLK_DIV_DIV2		0x100
+#define	CGU_CORE_CLK					MMIO16(0xEFD0)
+#define	CGU_CORE_CLK_PLL_ENABLE			BIT(0)			 // Enable the PLL
+#define	CGU_CORE_CLK_DSP_PLL			BIT(1)			 // Clock the DSP from the PLL
+#define	CGU_CORE_CLK_DIV				GENMASK(10, 8)	 // Divider
+#define	CGU_CORE_CLK_DIV_SHIFT			8
+#define	CGU_CORE_CLK_DIV_DIV1			0x0
+#define	CGU_CORE_CLK_DIV_DIV2			0x100
+#define	CGU_CORE_CLK_MODULE_CLK			BIT(15)			 // Clock of the modules outside the DSP and input of the PLL
+#define	CGU_CORE_CLK_MODULE_CLK_DIV2	0x0
+#define	CGU_CORE_CLK_MODULE_CLK_DIV1	0x8000
 
 /* Clock requests */
-#define	CGU_CLK_REQ					MMIO16(0xEFD4)
-#define	CGU_CLK_REQ_AFE				BIT(0)			 // Request of the clock of the voice front end
-#define	CGU_CLK_REQ_BASEBAND		BIT(1)			 // Request of the clock of the baseband receiver
-#define	CGU_CLK_REQ_DSP				BIT(2)			 // Request of the DSP clock
+#define	CGU_CLK_REQ						MMIO16(0xEFD4)
+#define	CGU_CLK_REQ_AFE					BIT(0)			 // Request of the clock of the voice front end
+#define	CGU_CLK_REQ_BASEBAND			BIT(1)			 // Request of the clock of the baseband receiver
+#define	CGU_CLK_REQ_DSP					BIT(2)			 // Request of the DSP clock
 
 /* Clock status */
-#define	CGU_CLK_STAT				MMIO16(0xEFD8)
-#define	CGU_CLK_STAT_AFE			BIT(0)			 // The clock of the voice front end is requested
-#define	CGU_CLK_STAT_BASEBAND		BIT(1)			 // The clock of the baseband receiver is requested
-#define	CGU_CLK_STAT_DSP			BIT(2)			 // The DSP clock is requested
+#define	CGU_CLK_STAT					MMIO16(0xEFD8)
+#define	CGU_CLK_STAT_AFE				BIT(0)			 // The clock of the voice front end is requested
+#define	CGU_CLK_STAT_BASEBAND			BIT(1)			 // The clock of the baseband receiver is requested
+#define	CGU_CLK_STAT_DSP				BIT(2)			 // The DSP clock is requested
 
 /* Module clocks */
-#define	CGU_MOD_CLK					MMIO16(0xEFDA)
-#define	CGU_MOD_CLK_ASC0			GENMASK(1, 0)	 // Clock of the ASC0
-#define	CGU_MOD_CLK_ASC0_SHIFT		0
-#define	CGU_MOD_CLK_ASC0_DIV2		0x0
-#define	CGU_MOD_CLK_ASC0_DIV1		0x1
-#define	CGU_MOD_CLK_SSC				GENMASK(5, 4)	 // Clock of the SSC
-#define	CGU_MOD_CLK_SSC_SHIFT		4
-#define	CGU_MOD_CLK_CAPCOM			GENMASK(7, 6)	 // Clock of the CAPCOM1 and the CAPCOM2
-#define	CGU_MOD_CLK_CAPCOM_SHIFT	6
-#define	CGU_MOD_CLK_CAPCOM_DIV4		0x0
-#define	CGU_MOD_CLK_CAPCOM_DIV2		0x40
-#define	CGU_MOD_CLK_CAPCOM_DIV1		0x80
-#define	CGU_MOD_CLK_GPT				BIT(9)			 // Clock of the GPT
-#define	CGU_MOD_CLK_GPT_DIV4		0x0
-#define	CGU_MOD_CLK_GPT_DIV1		0x200
+#define	CGU_MOD_CLK						MMIO16(0xEFDA)
+#define	CGU_MOD_CLK_ASC0				GENMASK(1, 0)	 // Clock of the ASC0
+#define	CGU_MOD_CLK_ASC0_SHIFT			0
+#define	CGU_MOD_CLK_ASC0_DIV2			0x0
+#define	CGU_MOD_CLK_ASC0_DIV1			0x1
+#define	CGU_MOD_CLK_SSC					GENMASK(5, 4)	 // Clock of the SSC
+#define	CGU_MOD_CLK_SSC_SHIFT			4
+#define	CGU_MOD_CLK_CAPCOM				GENMASK(7, 6)	 // Clock of the CAPCOM1 and the CAPCOM2
+#define	CGU_MOD_CLK_CAPCOM_SHIFT		6
+#define	CGU_MOD_CLK_CAPCOM_DIV4			0x0
+#define	CGU_MOD_CLK_CAPCOM_DIV2			0x40
+#define	CGU_MOD_CLK_CAPCOM_DIV1			0x80
+#define	CGU_MOD_CLK_GPT					BIT(9)			 // Clock of the GPT
+#define	CGU_MOD_CLK_GPT_DIV4			0x0
+#define	CGU_MOD_CLK_GPT_DIV1			0x200
 
 /* DSP control */
-#define	CGU_DSP_CTRL				MMIO16(0xEFE0)
-#define	CGU_DSP_CTRL_RESET			BIT(0)			 // DSP reset
-#define	CGU_DSP_CTRL_DIV2			BIT(15)			 // Halve the core clock of the DSP
+#define	CGU_DSP_CTRL					MMIO16(0xEFE0)
+#define	CGU_DSP_CTRL_RESET				BIT(0)			 // DSP reset
+#define	CGU_DSP_CTRL_DIV2				BIT(15)			 // Divide the clock of the DSP core by 2 and the clock of the DSP modules by 1.5
 
 
 // CORE
