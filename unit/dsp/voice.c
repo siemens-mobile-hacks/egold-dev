@@ -24,7 +24,7 @@ static bool wait_for_new_sample(void) {
 }
 
 static void test_period(void) {
-	wait_for_sample();
+	wait_for_new_sample();
 	stopwatch_t start = stopwatch_get();
 	for (uint16_t i = 0; i < SAMPLES; i++)
 		wait_for_sample();
