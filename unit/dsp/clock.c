@@ -44,6 +44,32 @@ static void test_divider(void) {
 	CGU_DSP_CTRL = saved_control;
 }
 
+static uint16_t count_turns(void) {
+	uint16_t first_turn = DSP_HW_SHARED[TURNS_INDEX];
+	test_delay_us(1000);
+	return DSP_HW_SHARED[TURNS_INDEX] - first_turn;
+}
+
+static void test_request(void) {
+	test_category("Clock request");
+	if (!dsp_hw_reset())
+		return;
+	if (!test_check("the program starts", dsp_hw_run_image(DSP_CLOCK_IMAGE) != NULL))
+		return;
+	CGU_CLK_REQ &= ~CGU_CLK_REQ_DSP;
+	test_eq_u32("the status shows no clock", 0, CGU_CLK_STAT & CGU_CLK_STAT_DSP);
+	test_eq_u32("the core stops without the request", 0, count_turns());
+	CGU_CLK_REQ |= CGU_CLK_REQ_DSP;
+	test_eq_u32("the status shows the clock", CGU_CLK_STAT_DSP, CGU_CLK_STAT & CGU_CLK_STAT_DSP);
+	test_check("a new request continues the program", count_turns() > 0);
+}
+
+static void send_interrupt(void) {
+	INTR_EXT_MCU_DSP_INT_ACK = 2 << INTR_EXT_MCU_DSP_INT_ACK_MCU_TO_DSP_IRQ_SHIFT;
+	INTR_EXT_MCU_DSP_INT_ACK = 0;
+	test_delay_us(1000);
+}
+
 static void test_idle(void) {
 	test_category("Stopped core");
 	if (!dsp_hw_reset())
@@ -56,9 +82,12 @@ static void test_idle(void) {
 	test_delay_us(10000);
 	test_eq_u32("the core reaches the stop", 1, DSP_HW_SHARED[BEFORE_IDLE_INDEX]);
 	test_eq_u32("the core does not run", 0, DSP_HW_SHARED[AFTER_IDLE_INDEX]);
-	INTR_EXT_MCU_DSP_INT_ACK = 2 << INTR_EXT_MCU_DSP_INT_ACK_MCU_TO_DSP_IRQ_SHIFT;
-	INTR_EXT_MCU_DSP_INT_ACK = 0;
+	CGU_CLK_REQ &= ~CGU_CLK_REQ_DSP;
+	send_interrupt();
+	CGU_CLK_REQ |= CGU_CLK_REQ_DSP;
 	test_delay_us(1000);
+	test_eq_u32("an interrupt without the clock is lost", 0, DSP_HW_SHARED[AFTER_IDLE_INDEX]);
+	send_interrupt();
 	test_eq_u32("an interrupt of the MCU starts the core", 1, DSP_HW_SHARED[AFTER_IDLE_INDEX]);
 	test_eq_u32("the core takes the interrupt", 1, DSP_HW_SHARED[HANDLER_INDEX]);
 }
@@ -66,6 +95,7 @@ static void test_idle(void) {
 int main(void) {
 	test_start("DSP clock");
 	test_divider();
+	test_request();
 	test_idle();
 	return test_finish();
 }
