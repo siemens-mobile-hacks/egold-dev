@@ -22,7 +22,8 @@ struct clock_source {
 static const struct clock_source CLOCK_SOURCES[] = {
 	{ "26 MHz / 4", CGU_MOD_CLK_CAPCOM_DIV4, 4 },
 	{ "26 MHz / 2", CGU_MOD_CLK_CAPCOM_DIV2, 2 },
-	{ "26 MHz", CGU_MOD_CLK_CAPCOM_DIV1, 1 },
+	{ "26 MHz, value 2", CGU_MOD_CLK_CAPCOM_DIV1_10, 1 },
+	{ "26 MHz, value 3", CGU_MOD_CLK_CAPCOM_DIV1_11, 1 },
 };
 
 static uint16_t timer_control(uint16_t timer, uint16_t control) {

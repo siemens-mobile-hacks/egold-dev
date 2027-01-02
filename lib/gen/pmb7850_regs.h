@@ -4,6 +4,7 @@
 
 // GPIO numbers
 #define	GPIO_P3_10	3626
+#define	GPIO_P3_11	3627
 #define	GPIO_P4_1	3649
 #define	GPIO_P4_5	3653
 #define	GPIO_P4_6	3654
@@ -12,8 +13,11 @@
 #define	GPIO_P6_13	3693
 #define	GPIO_P7_3	3715
 #define	GPIO_P7_4	3716
+#define	GPIO_P7_5	3717
+#define	GPIO_P7_7	3719
 #define	GPIO_P7_10	3722
 #define	GPIO_P8_2	3746
+#define	GPIO_P8_13	3757
 
 
 // IRQ numbers
@@ -46,6 +50,9 @@
 #define	ASC0_TX_IRQ			IRQ_ITC(42)
 #define	ASC0_RX_IRQ			IRQ_ITC(43)
 #define	ASC0_ERR_IRQ		IRQ_ITC(44)
+#define	SSC_TX_IRQ			IRQ_ITC(45)
+#define	SSC_RX_IRQ			IRQ_ITC(46)
+#define	SSC_ERR_IRQ			IRQ_ITC(47)
 #define	CAPCOM2_CC0_IRQ		IRQ_ITC(48)
 #define	CAPCOM2_CC1_IRQ		IRQ_ITC(49)
 #define	CAPCOM2_CC2_IRQ		IRQ_ITC(50)
@@ -1542,11 +1549,74 @@
 // SSC
 // SSC, an SPI controller (see SSC0 in lantiq)
 /* Module identification */
-#define	SSC_ID				MMIO16(0xF044)
-#define	SSC_ID_REV			GENMASK(7, 0)
-#define	SSC_ID_REV_SHIFT	0
-#define	SSC_ID_NUMBER		GENMASK(15, 8)
-#define	SSC_ID_NUMBER_SHIFT	8
+#define	SSC_ID					MMIO16(0xF044)
+#define	SSC_ID_REV				GENMASK(7, 0)
+#define	SSC_ID_REV_SHIFT		0
+#define	SSC_ID_NUMBER			GENMASK(15, 8)
+#define	SSC_ID_NUMBER_SHIFT		8
+
+/* Transmit Buffer Register */
+#define	SSC_TB					MMIO16(0xF0B0)
+#define	SSC_TB_TB_VALUE			GENMASK(15, 0)	 // Transmit Data Register Value
+#define	SSC_TB_TB_VALUE_SHIFT	0
+
+/* Receive Buffer Register */
+#define	SSC_RB					MMIO16(0xF0B2)
+#define	SSC_RB_RB_VALUE			GENMASK(15, 0)	 // Receive Data Register Value
+#define	SSC_RB_RB_VALUE_SHIFT	0
+
+/* Baud Rate Timer Reload Register */
+#define	SSC_BR					MMIO16(0xF0B4)
+#define	SSC_BR_BR_VALUE			GENMASK(15, 0)	 // Baud Rate Timer/Reload Register Value
+#define	SSC_BR_BR_VALUE_SHIFT	0
+
+/* Control Register */
+#define	SSC_CON					MMIO16(0xFFB2)
+#define	SSC_CON_BC				GENMASK(3, 0)	 // Bit Count Status
+#define	SSC_CON_BC_SHIFT		0
+#define	SSC_CON_BM				GENMASK(3, 0)	 // Data Width Selection
+#define	SSC_CON_BM_SHIFT		0
+#define	SSC_CON_BM_1			0x0
+#define	SSC_CON_BM_2			0x1
+#define	SSC_CON_BM_3			0x2
+#define	SSC_CON_BM_4			0x3
+#define	SSC_CON_BM_5			0x4
+#define	SSC_CON_BM_6			0x5
+#define	SSC_CON_BM_7			0x6
+#define	SSC_CON_BM_8			0x7
+#define	SSC_CON_BM_9			0x8
+#define	SSC_CON_BM_10			0x9
+#define	SSC_CON_BM_11			0xA
+#define	SSC_CON_BM_12			0xB
+#define	SSC_CON_BM_13			0xC
+#define	SSC_CON_BM_14			0xD
+#define	SSC_CON_BM_15			0xE
+#define	SSC_CON_BM_16			0xF
+#define	SSC_CON_HB				BIT(4)			 // Heading Bit Control
+#define	SSC_CON_HB_LSB			0x0
+#define	SSC_CON_HB_MSB			0x10
+#define	SSC_CON_PH				BIT(5)			 // Clock Phase Control (CPHA)
+#define	SSC_CON_PH_0			0x0
+#define	SSC_CON_PH_1			0x20
+#define	SSC_CON_PO				BIT(6)			 // Clock Polarity Control (CPOL)
+#define	SSC_CON_PO_0			0x0
+#define	SSC_CON_PO_1			0x40
+#define	SSC_CON_LB				BIT(7)			 // Loop-Back Control
+#define	SSC_CON_TE				BIT(8)			 // Transmit Error Flag
+#define	SSC_CON_TEN				BIT(8)			 // Transmit Error Enable
+#define	SSC_CON_RE				BIT(9)			 // Receive Error Flag
+#define	SSC_CON_REN				BIT(9)			 // Receive Error Enable
+#define	SSC_CON_PE				BIT(10)			 // Phase Error Flag
+#define	SSC_CON_PEN				BIT(10)			 // Phase Error Enable
+#define	SSC_CON_BE				BIT(11)			 // Baud Rate Error Flag
+#define	SSC_CON_BEN				BIT(11)			 // Baud Rate Error Enable
+#define	SSC_CON_AREN			BIT(12)			 // Automatic Reset Enable
+#define	SSC_CON_BSY				BIT(12)			 // Busy Flag
+#define	SSC_CON_LOCK			BIT(13)			 // Lock bit for the 8 MSB bits of the Transmist data register
+#define	SSC_CON_MS				BIT(14)			 // Master Select
+#define	SSC_CON_MS_SLAVE		0x0
+#define	SSC_CON_MS_MASTER		0x4000
+#define	SSC_CON_EN				BIT(15)			 // Enable Bit
 
 
 // WDT
@@ -1886,11 +1956,16 @@
 #define	CGU_MOD_CLK_ASC0_DIV1			0x1
 #define	CGU_MOD_CLK_SSC					GENMASK(5, 4)	 // Clock of the SSC
 #define	CGU_MOD_CLK_SSC_SHIFT			4
+#define	CGU_MOD_CLK_SSC_DIV2			0x0
+#define	CGU_MOD_CLK_SSC_DIV1_01			0x10
+#define	CGU_MOD_CLK_SSC_DIV1_10			0x20
+#define	CGU_MOD_CLK_SSC_DIV1_11			0x30
 #define	CGU_MOD_CLK_CAPCOM				GENMASK(7, 6)	 // Clock of the CAPCOM1 and the CAPCOM2
 #define	CGU_MOD_CLK_CAPCOM_SHIFT		6
 #define	CGU_MOD_CLK_CAPCOM_DIV4			0x0
 #define	CGU_MOD_CLK_CAPCOM_DIV2			0x40
-#define	CGU_MOD_CLK_CAPCOM_DIV1			0x80
+#define	CGU_MOD_CLK_CAPCOM_DIV1_10		0x80
+#define	CGU_MOD_CLK_CAPCOM_DIV1_11		0xC0
 #define	CGU_MOD_CLK_GPT					BIT(9)			 // Clock of the GPT
 #define	CGU_MOD_CLK_GPT_DIV4			0x0
 #define	CGU_MOD_CLK_GPT_DIV1			0x200
