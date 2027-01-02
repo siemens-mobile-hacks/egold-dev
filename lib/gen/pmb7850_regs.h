@@ -3,6 +3,16 @@
 #include <egold.h>
 
 // GPIO numbers
+#define	GPIO_P3_0	3616
+#define	GPIO_P3_1	3617
+#define	GPIO_P3_2	3618
+#define	GPIO_P3_3	3619
+#define	GPIO_P3_4	3620
+#define	GPIO_P3_5	3621
+#define	GPIO_P3_6	3622
+#define	GPIO_P3_7	3623
+#define	GPIO_P3_8	3624
+#define	GPIO_P3_9	3625
 #define	GPIO_P3_10	3626
 #define	GPIO_P3_11	3627
 #define	GPIO_P4_1	3649
@@ -61,6 +71,7 @@
 #define	CAPCOM2_CC4_IRQ		IRQ_ITC(52)
 #define	CAPCOM2_CC5_IRQ		IRQ_ITC(53)
 #define	CAPCOM2_CC6_IRQ		IRQ_ITC(54)
+#define	KEYPAD_IRQ			IRQ_ITC(55)
 #define	ASC1_TX_IRQ			IRQ_ITC(56)
 #define	ASC1_RX_IRQ			IRQ_ITC(57)
 #define	ASC1_ERR_IRQ		IRQ_ITC(58)
@@ -1167,12 +1178,29 @@
 
 // PORT
 // Ports P0-P8 (C167CR User's Manual) with function selection
+/* Inputs of the keypad module */
+#define	PORT_PADIE				MMIO16(0xF09A)
+#define	PORT_PADIE_UNK0			GENMASK(4, 0)
+#define	PORT_PADIE_UNK0_SHIFT	0
+#define	PORT_PADIE_KP6			BIT(5)			 // Input KP6
+#define	PORT_PADIE_KP7			BIT(6)			 // Input KP7
+#define	PORT_PADIE_KP8			BIT(7)			 // Input KP8
+#define	PORT_PADIE_KP9			BIT(8)			 // Input KP9
+
 /* Open-drain outputs of the pads */
 #define	PORT_PADOD				MMIO16(0xF09C)
 #define	PORT_PADOD_UNK0			GENMASK(4, 0)
 #define	PORT_PADOD_UNK0_SHIFT	0
 #define	PORT_PADOD_UNK5			BIT(5)			 // Probably the open-drain output of SCL of the I2C, not proven
 #define	PORT_PADOD_SDA			BIT(6)			 // Open-drain output of SDA of the I2C
+
+/* Pull-ups of the pads */
+#define	PORT_PADPU				MMIO16(0xF09E)
+#define	PORT_PADPU_KP6			BIT(0)			 // Pull-up of KP6
+#define	PORT_PADPU_KP7			BIT(1)			 // Pull-up of KP7
+#define	PORT_PADPU_KP8			BIT(2)			 // Pull-up of KP8
+#define	PORT_PADPU_KP9			BIT(3)			 // Pull-up of KP9
+#define	PORT_PADPU_P3_10		BIT(4)			 // Pull-up of P3.10
 
 /* Port P3 function selection, bit 0 */
 #define	PORT_P3ALT0				MMIO16(0xF124)
