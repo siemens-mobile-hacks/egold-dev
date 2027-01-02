@@ -22,7 +22,26 @@ function(egold_image name script)
 	add_custom_target(${name} ALL DEPENDS ${name}.bin)
 endfunction()
 
+function(egold_copy_loader target loader name)
+	set(loader_image $<TARGET_FILE_DIR:${loader}.elf>/${loader}.bin)
+	add_custom_command(OUTPUT ${name}
+		COMMAND ${CMAKE_COMMAND} -E copy ${loader_image} ${name}
+		DEPENDS ${loader} ${loader_image}
+		VERBATIM)
+	add_custom_target(${name}-copy DEPENDS ${name})
+	add_dependencies(${target} ${name}-copy)
+endfunction()
+
+# boot.sh loads TARGET.bin with TARGET.loader.bin. With KEEP_WATCHDOG this loader leaves the internal watchdog running,
+# and TARGET.restart-loader.bin loads the application again after a reset.
 function(egold_app target)
-	egold_image(${target} ram ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/init/start.S ${ARGN})
+	cmake_parse_arguments(PARSE_ARGV 1 APP KEEP_WATCHDOG "" "")
+	egold_image(${target} ram ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/init/start.S ${APP_UNPARSED_ARGUMENTS})
 	target_link_libraries(${target}.elf PRIVATE egold)
+	if(APP_KEEP_WATCHDOG)
+		egold_copy_loader(${target} ramloader-watchdog ${target}.loader.bin)
+		egold_copy_loader(${target} ramloader ${target}.restart-loader.bin)
+	else()
+		egold_copy_loader(${target} ramloader ${target}.loader.bin)
+	endif()
 endfunction()

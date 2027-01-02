@@ -1,22 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_LIST_DIR}/lib/toolchain.cmake")
 project(egold LANGUAGES C ASM)
-set(CMAKE_C_STANDARD 11)
-set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_C_EXTENSIONS OFF)
+include(lib/egold.cmake)
 
-add_subdirectory(third_party/printf)
-
-set(BOARD siemens-c60 CACHE STRING "Board name")
-string(REPLACE - _ board_name ${BOARD})
-if(NOT EXISTS ${CMAKE_SOURCE_DIR}/lib/gen/board_${board_name}.h)
-	message(FATAL_ERROR "Unknown board: ${BOARD}")
-endif()
-string(TOUPPER ${board_name} board_macro)
-add_compile_definitions(BOARD_${board_macro})
-include_directories(lib lib/gen/peripheral)
-
-add_subdirectory(lib)
-add_subdirectory(loaders)
 add_subdirectory(unit)
 add_subdirectory(examples)

@@ -1,0 +1,17 @@
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+set(EGOLD_ROOT ${CMAKE_CURRENT_LIST_DIR}/..)
+set(BOARD siemens-c60 CACHE STRING "Board name")
+string(REPLACE - _ board_name ${BOARD})
+if(NOT EXISTS ${EGOLD_ROOT}/lib/gen/board_${board_name}.h)
+	message(FATAL_ERROR "Unknown board: ${BOARD}")
+endif()
+string(TOUPPER ${board_name} board_macro)
+
+add_subdirectory(${EGOLD_ROOT}/third_party/printf third_party/printf)
+add_compile_definitions(BOARD_${board_macro})
+include_directories(${EGOLD_ROOT}/lib ${EGOLD_ROOT}/lib/gen/peripheral)
+add_subdirectory(${EGOLD_ROOT}/lib lib)
+add_subdirectory(${EGOLD_ROOT}/loaders loaders)

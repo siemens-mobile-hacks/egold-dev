@@ -256,18 +256,18 @@ async function main() {
 			loader: { type: "string" },
 			"no-ignition": { type: "boolean" },
 			"invert-ignition": { type: "boolean", default: false },
-			test: { type: "boolean" },
+			raw: { type: "boolean" },
 			help: { type: "boolean", short: "h" },
 		},
 	});
 	const [file] = positionals;
 	if (values.help || !file || positionals.length !== 1) {
-		console.error("Usage: boot.sh [-d DEVICE] [--no-ignition] [--invert-ignition] [--loader FILE] [--test] APP.bin");
+		console.error("Usage: boot.sh [-d DEVICE] [--no-ignition] [--invert-ignition] [--loader FILE] [--raw] APP.bin");
 		return values.help ? 0 : 1;
 	}
 
-	const defaultLoader = new URL("../../build/loaders/ramloader.bin", import.meta.url);
-	const loader = await readFile(values.loader ?? defaultLoader);
+	const name = file.replace(/\.bin$/, "");
+	const loader = await readFile(values.loader ?? `${name}.loader.bin`);
 	const app = await readFile(file);
 	let line = CONSOLE_LINE;
 	let port = new AsyncSerialPort({ path: values.device, ...line, hupcl: false });
@@ -293,11 +293,11 @@ async function main() {
 			});
 		};
 		await start(loader);
-		if (values.test)
+		if (!values.raw)
 			return await readTest(
 				port,
 				line => process.stdout.write(line),
-				{ restart: async () => start(await readFile(defaultLoader)), configureLine },
+				{ restart: async () => start(await readFile(`${name}.restart-loader.bin`)), configureLine },
 			);
 		for (;;) {
 			const chunk = await port.readNextChunk();

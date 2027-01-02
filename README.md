@@ -17,14 +17,21 @@ cmake --build build
 ```
 
 The runner builds the requested target and loader, then uses boot.sh.
+
+The emulator [pmb887x-emu](https://github.com/siemens-mobile-hacks/pmb887x-emu) runs the same tests without a phone:
+
+```sh
+tools/unit.py -d siemens-c60 --unit-root egold-bsp/unit -u startup -- --headless
+```
+
 The first boot installs the locked host dependencies. Auto ignition pulses DTR
 for 500 ms with 250 ms gaps until the phone replies A0. Use --invert-ignition
 for an inverted DTR cable or --no-ignition for manual power-on. The connection timeout is 30 seconds.
 
 For a standalone application, call egold_app(name sources...) in CMake,
-implement int main(void), then run ./boot.sh -d DEVICE path/to/name.bin.
-This streams raw UART output until interrupted. Use --loader FILE to override
-build/loaders/ramloader.bin.
+implement int main(void), then run ./boot.sh --raw -d DEVICE path/to/name.bin.
+This streams raw UART output until interrupted. Without --raw the tool reads the results of a unit test.
+The build puts the loader of an application next to it as name.loader.bin. Use --loader FILE to override it.
 
 ## Registers and pins
 
@@ -91,7 +98,7 @@ An unexpected NMI, stack or class B trap prints `Bail out!` and stops: the test 
 A test may reset the chip once.
 Only a reset by the internal watchdog before `EINIT` keeps the power, so only such a test can restart. `SRST` and a reset after `EINIT` turn the phone off.
 The second upload always uses `ramloader`.
-`unit/run.sh` starts the tests of the internal watchdog and `cpu-protected` with `ramloader-watchdog`, which leaves it running.
+Register a test that needs the running internal watchdog with `add_peripheral_test(name KEEP_WATCHDOG sources...)`: its loader is then `ramloader-watchdog`.
 
 `unit/trace` finds the place where code hangs. `trace_start()` clears a record in the internal RAM and arms the watchdog.
 The code writes its step to `TRACE_STEP`, T4 records `IP`, `CSP`, `PSW` and `SP` after 10 ms, and `trace_print()` shows them after the restart.
@@ -106,7 +113,7 @@ objcopy -I ihex -O binary /tmp/rom.hex rom/brom/pmb7850.bin
 ```
 
 Like the PMB887x BSP, test_finish prints the TAP plan, a result line and a
-NUL terminator. The --test reader requires results numbered consecutively
+NUL terminator. The reader requires results numbered consecutively
 from 1, exactly one matching plan, no failures or bailouts and a final
 `# result: PASS (0 failed)`. Rebuild older EOT-based tests before use.
 Ten seconds of silence cause a host timeout.
