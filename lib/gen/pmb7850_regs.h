@@ -6,6 +6,7 @@
 #define	GPIO_P3_10	3626
 #define	GPIO_P3_11	3627
 #define	GPIO_P4_1	3649
+#define	GPIO_P4_2	3650
 #define	GPIO_P4_5	3653
 #define	GPIO_P4_6	3654
 #define	GPIO_P4_7	3655
