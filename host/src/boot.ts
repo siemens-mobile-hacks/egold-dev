@@ -20,6 +20,9 @@ const HOST_COMMAND_PREFIX = "# HOST-CMD: ";
 const LINE_SETTLE_MS = 5;
 const EXPECT_TIMEOUT_MS = 100;
 const EXPECTED_RESET_OBSERVATION_MS = 1000;
+const OUTPUT_TIMEOUT_MS = 10000;
+// A person presses the key on a phone.
+const KEY_TIMEOUT_MS = 300000;
 
 type TestActions = {
 	restart: () => Promise<void>;
@@ -142,6 +145,12 @@ async function executeHostCommand(port: Port, command: string, argument: string)
 				throw new Error("HOST-CMD DTR needs 0 or 1");
 			await port.setSignals({ dtr: argument === "1" });
 			break;
+		case "PRESS":
+			console.error(`>>> Press and hold the key ${argument}`);
+			break;
+		case "RELEASE":
+			console.error(`>>> Release the key ${argument}`);
+			break;
 		case "BREAK":
 			await port.setSignals({ brk: true });
 			await delay(parsePositive(command, argument));
@@ -181,8 +190,9 @@ export async function readTest(
 	let failed = false;
 	let restarted = false;
 	let lastLine = "";
+	let timeout = OUTPUT_TIMEOUT_MS;
 	for (;;) {
-		const byte = await port.readByte(10000);
+		const byte = await port.readByte(timeout);
 		if (byte < 0)
 			throw new Error("Test output timed out");
 		if (byte === 0)
@@ -195,6 +205,7 @@ export async function readTest(
 		bytes.length = 0;
 		output(text);
 		lastLine = text.toString().trim();
+		timeout = OUTPUT_TIMEOUT_MS;
 		if (lastLine === "# HOST-CMD: RESTART" && restart) {
 			if (restarted)
 				throw new Error("The test lost its state in the reset or was not reset");
@@ -216,6 +227,8 @@ export async function readTest(
 			for (const request of lastLine.slice(HOST_COMMAND_PREFIX.length).split("; ")) {
 				const [command = "", ...words] = request.split(" ");
 				const argument = words.join(" ");
+				if (command === "PRESS" || command === "RELEASE")
+					timeout = KEY_TIMEOUT_MS;
 				if (configureLine && (command === "BAUDRATE" || command === "FORMAT")) {
 					line = changeLine(line, command, argument);
 					port = await configureLine(line);
